@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AquaShield AI — Marine Waste Detector &amp; Classifier</title>
+  <style>
+    :root {
+      --bg: #020c1b;
+      --panel: rgba(10, 25, 47, 0.78);
+      --border: rgba(100, 255, 218, 0.22);
+      --cyan: #64ffda;
+      --sky: #7dd3fc;
+      --text: #e6f1ff;
+      --muted: #8892b0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: linear-gradient(180deg, #07192f 0%, #020c1b 100%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    nav {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(2, 12, 27, 0.88);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(100, 255, 218, 0.16);
+      padding: 14px 20px;
+    }
+    .nav-inner {
+      max-width: 1240px; margin: 0 auto;
+      display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    .btn {
+      border: 1px solid rgba(100, 255, 218, 0.35);
+      background: #0a192f;
+      color: var(--cyan);
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: var(--cyan); color: var(--bg); }
+    main { max-width: 1240px; margin: 0 auto; padding: 24px 20px; display: flex; flex-direction: column; gap: 20px; }
+    .grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 20px; }
+    @media (max-width: 920px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      backdrop-filter: blur(12px);
+    }
+    .dropzone {
+      border: 2px dashed rgba(100, 255, 218, 0.32);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(10, 25, 47, 0.55);
+      margin-bottom: 16px;
+    }
+    .dropzone:hover { border-color: var(--cyan); background: rgba(100, 255, 218, 0.08); }
+    .preview-wrap {
+      position: relative;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #041122;
+      min-height: 320px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .preview-wrap img { width: 100%; height: auto; display: block; }
+    .bbox {
+      position: absolute;
+      border: 3px solid #c4b5fd;
+      transition: box-shadow 0.2s;
+    }
+    .bbox-label {
+      position: absolute;
+      top: -22px; left: -3px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 4px 4px 0 0;
+      white-space: nowrap;
+      color: #020c1b;
+    }
+    .kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+    .kpi-num { font-size: 30px; font-weight: 800; font-family: ui-monospace, monospace; color: var(--cyan); }
+    .row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid rgba(100, 255, 218, 0.1); font-size: 13px; }
+    .pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid rgba(100, 255, 218, 0.1); }
+    th { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <nav>
+    <div class="nav-inner">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <a href="index.html" class="btn">← Home</a>
+        <div>
+          <div style="font-weight:800;letter-spacing:0.16em;color:var(--cyan);font-size:14px;">AQUASHIELD AI</div>
+          <div style="font-size:11px;color:var(--muted);">Marine Waste Detection &amp; Classification</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;">
+        <button id="btn-retrain" class="btn">Retrain Model</button>
+        <a href="ocean.html" class="btn">3D Ocean Explorer</a>
+      </div>
+    </div>
+  </nav>
+
+  <main>
+    <div id="status-banner" style="display:none;padding:10px 14px;border-radius:10px;border:1px solid rgba(251,191,36,0.4);background:rgba(245,158,11,0.12);font-size:12px;color:#fde68a;"></div>
+
+    <div class="grid">
+      <div>
+        <div id="dropzone" class="dropzone">
+          <input id="file-input" type="file" accept="image/*" style="display:none;" />
+          <div style="font-weight:700;font-size:15px;margin-bottom:4px;">Upload Underwater Garbage Image</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:12px;">Click or drag &amp; drop JPG / PNG / WEBP</div>
+          <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;" onclick="event.stopPropagation()">
+            <button id="sample-bags" class="btn" style="font-size:11px;">Sample: Plastic Bags &amp; Bottle</button>
+            <button id="sample-nets" class="btn" style="font-size:11px;">Sample: Ghost Net &amp; Metal Can</button>
+          </div>
+        </div>
+
+        <div id="preview-wrap" class="preview-wrap">
+          <span style="color:var(--muted);font-size:13px;">Upload an image or click a sample to detect waste locations.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid rgba(100,255,218,0.14);padding-bottom:10px;">
+          <strong style="font-size:16px;">Waste Detection Report</strong>
+          <span id="report-badge" class="pill" style="background:rgba(16,185,129,0.18);color:#6ee7b7;">Ready</span>
+        </div>
+
+        <div class="kpi-row">
+          <div>
+            <div id="kpi-objects" class="kpi-num">—</div>
+            <div style="font-size:12px;color:var(--muted);">Objects detected</div>
+          </div>
+          <div>
+            <div id="kpi-cats" class="kpi-num" style="color:var(--sky);">—</div>
+            <div style="font-size:12px;color:var(--muted);">Waste categories</div>
+          </div>
+        </div>
+
+        <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px;">Classification results</div>
+        <div id="cat-table">
+          <div style="font-size:12px;color:var(--muted);padding:8px 0;">No classifications yet.</div>
+        </div>
+
+        <div id="priority-box" style="display:none;margin-top:14px;padding:12px;border-radius:12px;background:rgba(2,12,27,0.75);border:1px solid rgba(100,255,218,0.15);">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11px;color:var(--muted);text-transform:uppercase;">Recommended Cleanup Priority</span>
+            <span id="priority-pill" class="pill"></span>
+          </div>
+          <p id="priority-reason" style="font-size:12px;color:#a8b2d1;margin-top:6px;line-height:1.45;"></p>
+        </div>
+
+        <div id="det-list-wrap" style="display:none;margin-top:14px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:var(--cyan);text-transform:uppercase;margin-bottom:6px;">Detection Confidence &amp; Locations</div>
+          <div id="det-list" style="max-height:150px;overflow-y:auto;"></div>
+        </div>
+
+        <div id="risk-wrap" style="display:none;margin-top:14px;">
+          <div style="font-size:11px;font-weight:700;letter-spacing:0.08em;color:#fcd34d;text-transform:uppercase;margin-bottom:6px;">Possible Environmental Risks</div>
+          <ul id="risk-list" style="font-size:12px;color:#a8b2d1;padding-left:18px;line-height:1.5;"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong style="font-size:14px;">Live Detection Records (Redis Database)</strong>
+        <button id="btn-refresh" class="btn" style="padding:4px 10px;font-size:11px;">Refresh</button>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr><th>Preview</th><th>Record ID</th><th>Image</th><th>Detected</th><th>Top Confidence</th><th>Cleanup Priority</th><th>Timestamp</th><th>Action</th></tr>
+          </thead>
+          <tbody id="history-body">
+            <tr><td colspan="8" style="color:var(--muted);">No records loaded yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const API_BASE = 'http://127.0.0.1:8000';
+    const COLORS = {
+      'Plastic bags': '#c4b5fd',
+      'Plastic bottles': '#38bdf8',
+      'Fishing nets': '#f59e0b',
+      'Metal cans': '#fb7185',
+      'Food packaging': '#2dd4bf',
+      'Glass bottles': '#4ade80',
+    };
+
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('file-input');
+    dropzone.onclick = () => fileInput.click();
+    dropzone.ondragover = (e) => e.preventDefault();
+    dropzone.ondrop = (e) => { e.preventDefault(); if (e.dataTransfer.files[0]) analyze(e.dataTransfer.files[0]); };
+    fileInput.onchange = (e) => { if (e.target.files[0]) analyze(e.target.files[0]); };
+
+    function makeSample(kind) {
+      return new Promise((resolve) => {
+        const c = document.createElement('canvas'); c.width = 920; c.height = 560;
+        const ctx = c.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 560);
+        g.addColorStop(0, '#0f5e7a'); g.addColorStop(1, '#062b42');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 920, 560);
+        if (kind === 'bags') {
+          ctx.fillStyle = 'rgba(215,240,252,0.75)';
+          ctx.beginPath(); ctx.ellipse(580, 300, 120, 95, 0.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(205,228,224,0.55)';
+          ctx.beginPath(); ctx.ellipse(210, 290, 82, 54, 0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = 'rgba(140,215,245,0.85)'; ctx.fillRect(365, 165, 42, 96);
+          ctx.fillStyle = '#0284c7'; ctx.fillRect(365, 200, 42, 24);
+        } else {
+          ctx.strokeStyle = '#6b7f6e'; ctx.lineWidth = 3;
+          for (let i = 0; i < 12; i++) {
+            ctx.beginPath(); ctx.moveTo(120 + i * 24, 150); ctx.lineTo(220 + i * 24, 380); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(100, 170 + i * 18); ctx.lineTo(420, 195 + i * 16); ctx.stroke();
+          }
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(580, 260, 58, 105);
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(580, 290, 58, 42);
+        }
+        c.toBlob((b) => resolve(new File([b], `sample_${kind}.png`, { type: 'image/png' })));
+      });
+    }
+
+    document.getElementById('sample-bags').onclick = async () => analyze(await makeSample('bags'));
+    document.getElementById('sample-nets').onclick = async () => analyze(await makeSample('nets'));
+    document.getElementById('btn-refresh').onclick = loadHistory;
+    document.getElementById('btn-retrain').onclick = async () => {
+      try {
+        const r = await fetch(`${API_BASE}/api/classifier/retrain`, { method: 'POST' });
+        const d = await r.json();
+        showBanner(`Model retrained cleanly (Training Accuracy: ${(d.train_accuracy * 100).toFixed(1)}%).`);
+      } catch {
+        showBanner('Start FastAPI backend on port 8000 to retrain the model.');
+      }
+    };
+
+    function showBanner(msg) {
+      const b = document.getElementById('status-banner');
+      b.style.display = 'block';
+      b.textContent = msg;
+    }
+
+    async function analyze(file) {
+      document.getElementById('status-banner').style.display = 'none';
+      const url = URL.createObjectURL(file);
+      const wrap = document.getElementById('preview-wrap');
+      wrap.innerHTML = `<div style="position:relative;width:100%;"><img src="${url}" alt="Analysis" /><div id="boxes"></div></div>`;
+
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const res = await fetch(`${API_BASE}/api/classifier/analyze`, { method: 'POST', body: form });
+        if (!res.ok) throw new Error();
+        const result = await res.json();
+        if (result.deduplicated) {
+          showBanner('Same image already exists in Redis Image Store — loaded stored image & results without creating a duplicate entry.');
+        }
+        renderReport(result);
+        loadHistory();
+      } catch {
+        showBanner('FastAPI backend offline on port 8000 — showing local preview fallback.');
+        renderReport({
+          objects_detected: 2,
+          waste_categories_count: 2,
+          category_counts: { 'Plastic bags': 1, 'Plastic bottles': 1 },
+          cleanup_priority: 'High',
+          priority_reason: 'Local preview fallback — start FastAPI for trained OpenCV+MLP analysis and Redis persistence.',
+          detections: [
+            { id: 'obj_1', category: 'Plastic bags', confidence: 0.91, bbox: { x: 0.48, y: 0.34, w: 0.32, h: 0.44 } },
+            { id: 'obj_2', category: 'Plastic bottles', confidence: 0.85, bbox: { x: 0.16, y: 0.36, w: 0.2, h: 0.3 } },
+          ],
+          environmental_risks: [
+            'Resembles jellyfish in water; causes fatal ingestion blockages in sea turtles and marine mammals.',
+            'Photodegrades into persistent microplastics and leaches polymer additives.',
+          ],
+        });
+      }
+    }
+
+    function renderReport(data) {
+      document.getElementById('report-badge').textContent = data.deduplicated ? 'Cached (Deduplicated)' : 'Live Result';
+      document.getElementById('kpi-objects').textContent = data.objects_detected;
+      document.getElementById('kpi-cats').textContent = data.waste_categories_count;
+
+      const boxes = document.getElementById('boxes');
+      boxes.innerHTML = '';
+      data.detections.forEach((d) => {
+        const col = COLORS[d.category] || '#64ffda';
+        const el = document.createElement('div');
+        el.className = 'bbox';
+        el.style.left = `${d.bbox.x * 100}%`;
+        el.style.top = `${d.bbox.y * 100}%`;
+        el.style.width = `${d.bbox.w * 100}%`;
+        el.style.height = `${d.bbox.h * 100}%`;
+        el.style.borderColor = col;
+        el.innerHTML = `<span class="bbox-label" style="background:${col};">${d.category} ${d.confidence.toFixed(2)}</span>`;
+        boxes.appendChild(el);
+      });
+
+      document.getElementById('cat-table').innerHTML = Object.entries(data.category_counts)
+        .map(([k, v]) => `<div class="row"><span>${k}</span><strong style="font-family:monospace;">${v}</strong></div>`)
+        .join('') || '<div style="font-size:12px;color:var(--muted);">None detected</div>';
+
+      document.getElementById('priority-box').style.display = 'block';
+      const pill = document.getElementById('priority-pill');
+      pill.textContent = data.cleanup_priority;
+      pill.style.background = data.cleanup_priority === 'Critical' ? 'rgba(244,63,94,0.2)' : 'rgba(245,158,11,0.2)';
+      pill.style.color = data.cleanup_priority === 'Critical' ? '#fda4af' : '#fcd34d';
+      document.getElementById('priority-reason').textContent = data.priority_reason;
+
+      document.getElementById('det-list-wrap').style.display = 'block';
+      document.getElementById('det-list').innerHTML = data.detections
+        .map((d) => `<div class="row"><span>${d.category} (${Math.round(d.bbox.x*100)}%, ${Math.round(d.bbox.y*100)}%)</span><strong style="color:var(--cyan);">${Math.round(d.confidence*100)}%</strong></div>`)
+        .join('');
+
+      document.getElementById('risk-wrap').style.display = 'block';
+      document.getElementById('risk-list').innerHTML = data.environmental_risks.map((r) => `<li>${r}</li>`).join('');
+    }
+
+    async function loadHistory() {
+      try {
+        const res = await fetch(`${API_BASE}/api/classifier/history`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const body = document.getElementById('history-body');
+        if (!data.records || data.records.length === 0) {
+          body.innerHTML = '<tr><td colspan="7" style="color:var(--muted);">No live detection records in Redis yet.</td></tr>';
+          return;
+        }
+        window.__storedRecords = data.records;
+        body.innerHTML = data.records.map((r, idx) => `
+          <tr style="cursor:pointer;" onclick="window.__openStored(${idx})">
+            <td>${r.image_url ? `<img src="${API_BASE}${r.image_url}" style="width:56px;height:36px;object-fit:cover;border-radius:6px;border:1px solid rgba(100,255,218,0.25);" />` : '—'}</td>
+            <td style="font-family:monospace;color:var(--cyan);">${r.record_id}</td>
+            <td>${r.filename}</td>
+            <td>${r.objects_detected}</td>
+            <td>${Math.round((r.top_confidence || 0) * 100)}%</td>
+            <td>${r.cleanup_priority}</td>
+            <td style="color:var(--muted);">${new Date(r.timestamp).toLocaleTimeString()}</td>
+            <td onclick="event.stopPropagation();">
+              <button onclick="window.__deleteRecord('${r.record_id}')" style="background:rgba(248,113,113,0.15);border:1px solid rgba(248,113,113,0.4);color:#fca5a5;padding:4px 8px;border-radius:6px;font-size:11px;cursor:pointer;transition:all 0.2s;" onmouseover="this.style.background='rgba(248,113,113,0.25)'" onmouseout="this.style.background='rgba(248,113,113,0.15)'">🗑️ Delete</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch {}
+    }
+    window.__openStored = (idx) => {
+      const r = window.__storedRecords?.[idx];
+      if (!r || !r.report) return;
+      const wrap = document.getElementById('preview-wrap');
+      wrap.innerHTML = `<div style="position:relative;width:100%;"><img src="${API_BASE}${r.image_url}" alt="Stored" /><div id="boxes"></div></div>`;
+      renderReport({ ...r.report, deduplicated: true });
+    };
+
+    window.__deleteRecord = async (recordId) => {
+      try {
+        const res = await fetch(`${API_BASE}/api/classifier/record/${recordId}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error();
+        showBanner('Record deleted successfully.');
+        loadHistory();
+      } catch {
+        showBanner('Failed to delete record.');
+      }
+    };
+
+    loadHistory();
+  </script>
+</body>
+</html>

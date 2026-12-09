@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AQUA — 3D Underwater Exploration</title>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #020c1b;
+      --panel: rgba(2, 12, 27, 0.72);
+      --panel-strong: rgba(2, 12, 27, 0.88);
+      --border: rgba(100, 255, 218, 0.22);
+      --cyan: #64ffda;
+      --sky: #7dd3fc;
+      --text: #e6f1ff;
+      --muted: #8892b0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    #webgl-root {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .glass {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 10px 32px rgba(2, 12, 27, 0.55);
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .brand-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 16px;
+    }
+
+    .btn-link {
+      text-decoration: none;
+      color: var(--cyan);
+      border: 1px solid rgba(100, 255, 218, 0.3);
+      background: rgba(10, 25, 47, 0.85);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .btn-link:hover {
+      background: var(--cyan);
+      color: var(--bg);
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: var(--cyan);
+      line-height: 1.1;
+    }
+
+    .brand-sub {
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    select, button {
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .hud-select {
+      background: rgba(10, 25, 47, 0.9);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .env-panel {
+      width: 340px;
+      padding: 16px 18px;
+    }
+
+    .inject-panel {
+      width: 340px;
+      padding: 16px 18px;
+    }
+
+    .inject-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 10px;
+      border: 1px solid rgba(100, 255, 218, 0.22);
+      background: rgba(10, 25, 47, 0.78);
+      color: var(--text);
+      padding: 6px 10px;
+      font-size: 11.5px;
+      margin-bottom: 5px;
+      transition: all 0.2s;
+    }
+
+    .inject-btn:hover {
+      border-color: var(--cyan);
+      background: rgba(100, 255, 218, 0.14);
+    }
+
+    .inject-count {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(100, 255, 218, 0.18);
+      color: var(--cyan);
+    }
+
+    .impact-box {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(100, 255, 218, 0.14);
+      max-height: 260px;
+      overflow-y: auto;
+      font-size: 11.5px;
+      line-height: 1.48;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(100, 255, 218, 0.3) transparent;
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+
+    .badge {
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(125, 211, 252, 0.35);
+      background: rgba(56, 189, 248, 0.12);
+      color: var(--sky);
+    }
+
+    .env-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 16px;
+      font-size: 12.5px;
+    }
+
+    .env-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .env-row span:first-child { color: var(--muted); }
+    .env-row span:last-child { font-family: ui-monospace, monospace; color: var(--text); }
+
+    .util-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px;
+    }
+
+    .chip-btn {
+      border: 1px solid transparent;
+      background: rgba(10, 25, 47, 0.65);
+      color: var(--muted);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+
+    .chip-btn.active {
+      background: rgba(100, 255, 218, 0.18);
+      color: var(--cyan);
+      border-color: rgba(100, 255, 218, 0.42);
+    }
+
+    .chip-btn.heat.active {
+      background: rgba(244, 63, 94, 0.22);
+      color: #fda4af;
+      border-color: rgba(244, 63, 94, 0.45);
+    }
+
+    .chip-btn.healthy.active {
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.45);
+    }
+
+    .middle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: auto 0;
+    }
+
+    .inspector {
+      width: 310px;
+      padding: 16px;
+      background: var(--panel-strong);
+      border-color: rgba(100, 255, 218, 0.36);
+      display: none;
+    }
+
+    .inspector.visible { display: block; }
+
+    .inspector-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(100, 255, 218, 0.1);
+    }
+
+    .inspector-row span:first-child { color: var(--muted); }
+    .inspector-row span:last-child { text-align: right; color: var(--text); }
+
+    .depth-dock {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .zone-readout {
+      width: 225px;
+      padding: 14px;
+      text-align: right;
+    }
+
+    .depth-meters {
+      font-size: 26px;
+      font-weight: 800;
+      font-family: ui-monospace, monospace;
+      margin: 2px 0;
+    }
+
+    .slider-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 12px;
+    }
+
+    .scale-ticks {
+      height: 240px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: right;
+      font-size: 10px;
+    }
+
+    .tick-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 10px;
+      text-align: right;
+      padding: 2px 4px;
+    }
+
+    .tick-btn.active {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .v-track {
+      position: relative;
+      width: 28px;
+      height: 240px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .v-rail {
+      width: 6px;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #38bdf8, #1d4ed8, #020617);
+    }
+
+    input[type="range"].v-slider {
+      position: absolute;
+      width: 240px;
+      height: 28px;
+      transform: rotate(90deg);
+      appearance: none;
+      background: transparent;
+      accent-color: var(--cyan);
+    }
+
+    .bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 10px;
+    }
+
+    .hints {
+      padding: 8px 14px;
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      gap: 12px;
+    }
+
+    .hints strong { color: var(--cyan); }
+
+    .hover-tag {
+      position: fixed;
+      pointer-events: none;
+      z-index: 30;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(2, 12, 27, 0.92);
+      border: 1px solid rgba(100, 255, 218, 0.45);
+      color: var(--cyan);
+      font-size: 11px;
+      display: none;
+      transform: translate(-50%, -140%);
+    }
+
+    @media (max-width: 768px) {
+      .zone-readout, .scale-ticks, .hints { display: none; }
+      .env-panel { width: 220px; }
+    }
+  </style>
+</head>
+<body>
+  <div id="webgl-root"></div>
+  <div id="hover-tag" class="hover-tag"></div>
+
+  <div class="hud">
+    <div class="top-bar">
+      <div class="brand-col">
+        <div class="glass brand-bar">
+          <a href="index.html" class="btn-link">← Home</a>
+          <div>
+            <div class="brand-title">AQUA</div>
+            <div class="brand-sub">3D MARINE INTELLIGENCE</div>
+          </div>
+        </div>
+
+        <div id="env-panel" class="glass env-panel">
+          <div class="panel-head">
+            <span class="panel-title">Water Telemetry</span>
+            <span id="provenance-badge" class="badge">Simulated Demo</span>
+          </div>
+          <div class="env-grid">
+            <div class="env-row"><span>Temp</span><span id="val-temp">22.5°C</span></div>
+            <div class="env-row"><span>pH</span><span id="val-ph">8.11</span></div>
+            <div class="env-row"><span>O₂</span><span id="val-do">7.2 mg/L</span></div>
+            <div class="env-row"><span>Salinity</span><span id="val-sal">35.2 ppt</span></div>
+            <div class="env-row"><span>Turbidity</span><span id="val-turb">1.7 NTU</span></div>
+            <div class="env-row"><span>Micropl.</span><span id="val-mp">168/m³</span></div>
+          </div>
+        </div>
+
+        <div id="inject-panel" class="glass inject-panel">
+          <div class="panel-head">
+            <span class="panel-title">Add Pollution</span>
+            <button id="btn-clean-all" class="badge" style="display:none;background:rgba(16,185,129,0.2);color:#6ee7b7;border-color:rgba(52,211,153,0.45);">Clean (0)</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+            <button class="inject-btn" style="margin-bottom:0;" data-inject="plastic"><span>+ Plastic Bottles &amp; Bags</span><span class="inject-count" id="cnt-plastic">0</span></button>
+            <button class="chip-btn" data-remove="plastic" style="padding:5px 9px;display:none;color:#fda4af;border-color:rgba(244,63,94,0.4);" title="Remove Plastic">−</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+            <button class="inject-btn" style="margin-bottom:0;" data-inject="fishing"><span>+ Fishing Nets &amp; Ropes</span><span class="inject-count" id="cnt-fishing">0</span></button>
+            <button class="chip-btn" data-remove="fishing" style="padding:5px 9px;display:none;color:#fda4af;border-color:rgba(244,63,94,0.4);" title="Remove Fishing">−</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+            <button class="inject-btn" style="margin-bottom:0;" data-inject="chemical"><span>+ Chemical Contamination</span><span class="inject-count" id="cnt-chemical">0</span></button>
+            <button class="chip-btn" data-remove="chemical" style="padding:5px 9px;display:none;color:#fda4af;border-color:rgba(244,63,94,0.4);" title="Remove Chemical">−</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+            <button class="inject-btn" style="margin-bottom:0;" data-inject="oil"><span>+ Oil Pollution</span><span class="inject-count" id="cnt-oil">0</span></button>
+            <button class="chip-btn" data-remove="oil" style="padding:5px 9px;display:none;color:#fda4af;border-color:rgba(244,63,94,0.4);" title="Remove Oil">−</button>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;margin-bottom:5px;">
+            <button class="inject-btn" style="margin-bottom:0;" data-inject="microplastics"><span>+ Microplastics</span><span class="inject-count" id="cnt-microplastics">0</span></button>
+            <button class="chip-btn" data-remove="microplastics" style="padding:5px 9px;display:none;color:#fda4af;border-color:rgba(244,63,94,0.4);" title="Remove Microplastics">−</button>
+          </div>
+          <div id="impact-box" class="impact-box" style="display:none;"></div>
+        </div>
+      </div>
+
+      <div class="glass util-bar">
+        <button id="btn-light" class="chip-btn active">Light</button>
+        <button id="btn-audio" class="chip-btn">Audio</button>
+        <button id="btn-reset" class="chip-btn">Reset View</button>
+        <button id="btn-hud" class="chip-btn">Minimal</button>
+        <button id="btn-full" class="chip-btn">Fullscreen</button>
+      </div>
+    </div>
+
+    <div class="middle-row">
+      <div id="inspector" class="glass inspector">
+        <div class="panel-head">
+          <span id="insp-kind" class="badge">Observation</span>
+          <button id="insp-close" class="chip-btn" style="padding:2px 8px;">✕</button>
+        </div>
+        <h3 id="insp-title" style="font-size:16px;margin-bottom:2px;"></h3>
+        <div id="insp-sub" style="font-size:12px;color:#7dd3fc;font-style:italic;margin-bottom:10px;"></div>
+        <div id="insp-rows"></div>
+        <p id="insp-desc" style="font-size:12px;color:#a8b2d1;line-height:1.5;margin-top:10px;"></p>
+        <button id="insp-remove" class="chip-btn" style="display:none;width:100%;margin-top:10px;background:rgba(244,63,94,0.18);color:#fecdd3;border-color:rgba(244,63,94,0.45);">Remove This Garbage</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="glass controls-bar">
+        <button id="toggle-waste" class="chip-btn active">Waste</button>
+        <button id="toggle-animals" class="chip-btn active">Animals</button>
+        <button id="toggle-plants" class="chip-btn active">Flora</button>
+        <select id="category-select" class="hud-select" aria-label="Waste Category">
+          <option value="all">All Waste</option>
+          <option value="plastic">Plastic</option>
+          <option value="fishing">Fishing Gear</option>
+          <option value="packaging">Packaging</option>
+          <option value="metal_glass">Metal &amp; Glass</option>
+        </select>
+        <button id="toggle-eco" class="chip-btn healthy">Polluted Survey</button>
+        <button id="toggle-heat" class="chip-btn heat">Density Heat</button>
+      </div>
+
+      <div class="glass hints">
+        <span><strong>Drag</strong> Look</span>
+        <span><strong>WASD</strong> Swim</span>
+        <span><strong>E / Q</strong> Rise / Dive</span>
+        <span><strong>Click</strong> Inspect</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+
+    // --- State ---
+    let targetDepth = 15;
+    let currentDepth = 15;
+    let locationId = 'pacific_gyre';
+    let showWaste = true;
+    let showAnimals = true;
+    let showPlants = true;
+    let categoryFilter = 'all';
+    let healthyMode = false;
+    let heatMode = false;
+    let headlampOn = true;
+    let hudMinimal = false;
+    const pollutionLevels = { plastic: 0, fishing: 0, chemical: 0, oil: 0, microplastics: 0 };
+    const injectedVisuals = [];
+    const IMPACT_TEXT = {
+      plastic: ['#38bdf8', 'Plastic Waste: Marine animals may ingest plastic or become entangled.'],
+      fishing: ['#f59e0b', 'Fishing Nets: Animals may become trapped or injured.'],
+      chemical: ['#c084fc', 'Chemical Pollution: Water quality deteriorates (pH & O₂ drop) and organisms experience stress.'],
+      oil: ['#fb7185', 'Oil Spills: Surface contamination blocks sunlight and affects marine organisms.'],
+      microplastics: ['#2dd4bf', 'Microplastics: Small particles enter marine food webs.'],
+    };
+
+    const LOCATIONS = {
+      pacific_gyre: { name: 'North Pacific Gyre', coords: '32.80° N, 145.20° W', factor: 1.55 },
+      coral_triangle: { name: 'Coral Triangle Slope', coords: '2.45° S, 130.82° E', factor: 0.72 },
+      atlantic_shelf: { name: 'North Atlantic Canyon', coords: '41.60° N, 65.40° W', factor: 1.15 },
+      mariana_trench: { name: 'Mariana Trench Sector', coords: '11.37° N, 142.59° E', factor: 0.52 },
+    };
+
+    const ZONES = [
+      { max: 200, name: 'Sunlight Zone', sci: 'Epipelagic Zone', summary: 'Sunlit surface waters with coral reefs, seagrass beds, and tropical pelagic species.' },
+      { max: 1000, name: 'Twilight Zone', sci: 'Mesopelagic Zone', summary: 'Fading blue light with vertical migrators, jellyfish, and sinking surface debris.' },
+      { max: 4000, name: 'Midnight Zone', sci: 'Bathypelagic Zone', summary: 'Near-total darkness lit by bioluminescent organisms and sunken fishing gear.' },
+      { max: 6000, name: 'Abyssal Zone', sci: 'Abyssopelagic Plain', summary: 'Frigid abyssal silt plains inhabited by sea cucumbers, rattails, and settled debris.' },
+      { max: 11001, name: 'Hadal Zone', sci: 'Hadalpelagic Trench', summary: 'Steep subduction trench canyons with extreme-pressure snailfish and sparse persistent waste.' },
+    ];
+
+    function getZone(d) {
+      return ZONES.find((z) => d < z.max) || ZONES[4];
+    }
+
+    function hash2(x, z) {
+      const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
+      return s - Math.floor(s);
+    }
+
+    function noise2(x, z) {
+      const ix = Math.floor(x), iz = Math.floor(z);
+      const fx = x - ix, fz = z - iz;
+      const ux = fx * fx * (3 - 2 * fx), uz = fz * fz * (3 - 2 * fz);
+      return hash2(ix, iz) + (hash2(ix + 1, iz) - hash2(ix, iz)) * ux +
+        (hash2(ix, iz + 1) - hash2(ix, iz)) * uz +
+        (hash2(ix, iz) - hash2(ix + 1, iz) - hash2(ix, iz + 1) + hash2(ix + 1, iz + 1)) * ux * uz;
+    }
+
+    function seafloorY(x, z, depth) {
+      const trench = Math.max(0, Math.min(1, (depth - 4200) / 3800));
+      const base = (noise2(x * 0.06, z * 0.06) - 0.5) * 3.8;
+      const canyon = trench * Math.pow(Math.max(0, (Math.abs(x) - 10) / 26), 1.6) * 28;
+      return -13.5 + base + canyon;
+    }
+
+    function lerp(a, b, t) { return a + (b - a) * t; }
+
+    function getVisualState() {
+      return {
+        top: [0.06, 0.38, 0.62],
+        bot: [0.025, 0.19, 0.36],
+        fog: [0.04, 0.27, 0.46],
+        fogD: 0.014,
+        sun: 2.8,
+        amb: 1.15,
+        ray: 1.0,
+        bio: 0.35,
+        floor: 1.0,
+      };
+    }
+
+    // --- Three.js Scene Setup ---
+    const root = document.getElementById('webgl-root');
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    root.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const fog = new THREE.FogExp2(0x083d68, 0.017);
+    scene.fog = fog;
+    scene.background = new THREE.Color(0x083d68);
+
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.15, 220);
+    camera.position.set(0, -1.5, 11);
+
+    // Lighting
+    const ambientLight = new THREE.AmbientLight(0x82c8e5, 0.95);
+    scene.add(ambientLight);
+    const hemiLight = new THREE.HemisphereLight(0x4fc3f7, 0x04101d, 0.8);
+    scene.add(hemiLight);
+    const sunLight = new THREE.DirectionalLight(0xc6f1ff, 2.6);
+    sunLight.position.set(14, 34, 10);
+    sunLight.castShadow = true;
+    scene.add(sunLight);
+
+    const headlamp = new THREE.SpotLight(0xd8f8ff, 3.0, 55, 0.58, 0.65, 1.4);
+    const headlampTarget = new THREE.Object3D();
+    scene.add(headlamp, headlampTarget);
+    headlamp.target = headlampTarget;
+
+    // Water Dome Shader
+    const domeMat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: {
+        uTop: { value: new THREE.Color(0.055, 0.34, 0.56) },
+        uBot: { value: new THREE.Color(0.02, 0.16, 0.32) },
+        uSnell: { value: 1.0 },
+        uTime: { value: 0 },
+      },
+      vertexShader: `
+        varying vec3 vDir;
+        void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+      `,
+      fragmentShader: `
+        varying vec3 vDir;
+        uniform vec3 uTop, uBot;
+        uniform float uSnell, uTime;
+        void main() {
+          float h = clamp(vDir.y * 0.5 + 0.5, 0.0, 1.0);
+          vec3 col = mix(uBot, uTop, smoothstep(0.08, 0.92, h));
+          float snell = pow(max(0.0, vDir.y), 3.2) * uSnell * (0.45 + 0.03 * sin(vDir.x * 16.0 + uTime));
+          col += vec3(0.32, 0.78, 0.92) * snell;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    });
+    scene.add(new THREE.Mesh(new THREE.SphereGeometry(145, 32, 24), domeMat));
+
+    // Surface Above Shader
+    const surfaceMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      uniforms: { uTime: { value: 0 }, uStrength: { value: 1 } },
+      vertexShader: `
+        varying vec2 vUv; varying float vW; uniform float uTime;
+        void main() {
+          vUv = uv; vec3 p = position;
+          vW = sin(p.x * 0.35 + uTime * 1.15) * cos(p.y * 0.28 + uTime * 0.85);
+          p.z += vW * 0.65;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+        }
+      `,
+      fragmentShader: `
+        varying vec2 vUv; varying float vW; uniform float uTime, uStrength;
+        void main() {
+          float r = 1.0 - smoothstep(0.12, 0.5, length(vUv - 0.5));
+          float c = sin(vUv.x * 48.0 + uTime * 1.5 + vW * 2.0) * sin(vUv.y * 48.0 - uTime * 1.2);
+          gl_FragColor = vec4(vec3(0.45, 0.88, 0.98) + vec3(0.18) * max(0.0, c), r * (0.28 + max(0.0, vW) * 0.14) * uStrength);
+        }
+      `,
+    });
+    const surfaceMesh = new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 56, 56), surfaceMat);
+    surfaceMesh.rotation.x = Math.PI / 2;
+    surfaceMesh.position.y = 22;
+    scene.add(surfaceMesh);
+
+    // Volumetric Sun Rays
+    const raysGroup = new THREE.Group();
+    const rayMats = [];
+    for (let i = 0; i < 6; i++) {
+      const mat = new THREE.ShaderMaterial({
+        transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+        uniforms: { uTime: { value: 0 }, uStrength: { value: 1 }, uPhase: { value: i * 1.2 } },
+        vertexShader: `
+          varying vec2 vUv; varying vec3 vNV, vVD;
+          void main() {
+            vUv = uv;
+            vec4 mv = modelViewMatrix * vec4(position, 1.0);
+            vNV = normalize(normalMatrix * normal);
+            vVD = normalize(-mv.xyz);
+            gl_Position = projectionMatrix * mv;
+          }
+        `,
+        fragmentShader: `
+          varying vec2 vUv; varying vec3 vNV, vVD;
+          uniform float uTime, uStrength, uPhase;
+          void main() {
+            float edge = pow(abs(dot(vNV, vVD)), 1.6);
+            float vert = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.65, vUv.y) * vUv.y;
+            float shim = 0.65 + 0.35 * sin(vUv.x * 18.0 + uTime * 0.7 + uPhase);
+            gl_FragColor = vec4(vec3(0.42, 0.88, 0.96), edge * vert * shim * uStrength * 0.085);
+          }
+        `,
+      });
+      rayMats.push(mat);
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 8.0, 44, 20, 1, true), mat);
+      m.position.set(-16 + i * 6.5, 9, -15 + (i % 2) * 8);
+      m.rotation.set(0.06, i * 0.2, 0.21);
+      raysGroup.add(m);
+    }
+    scene.add(raysGroup);
+
+    // Ocean Floor Terrain (rebuilt on zone regime transition)
+    const floorGroup = new THREE.Group();
+    scene.add(floorGroup);
+    let floorRegime = -1;
+    let floorMat = null;
+
+    function rebuildFloor(depth) {
+      const regime = depth < 4200 ? 0 : depth < 6200 ? 1 : 2;
+      if (regime === floorRegime) return;
+      floorRegime = regime;
+      floorGroup.clear();
+
+      const geo = new THREE.PlaneGeometry(120, 120, 64, 64);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const cols = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), z = pos.getZ(i);
+        pos.setY(i, seafloorY(x, z, depth));
+        const n = noise2(x * 0.14, z * 0.14);
+        if (regime === 0) {
+          cols[i * 3] = 0.58 + n * 0.16; cols[i * 3 + 1] = 0.56 + n * 0.15; cols[i * 3 + 2] = 0.45 + n * 0.12;
+        } else if (regime === 1) {
+          cols[i * 3] = 0.14 + n * 0.08; cols[i * 3 + 1] = 0.16 + n * 0.08; cols[i * 3 + 2] = 0.21 + n * 0.09;
+        } else {
+          cols[i * 3] = 0.08 + n * 0.07; cols[i * 3 + 1] = 0.10 + n * 0.07; cols[i * 3 + 2] = 0.14 + n * 0.08;
+        }
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+      geo.computeVertexNormals();
+      floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.05, transparent: true, opacity: 1 });
+      const floorMesh = new THREE.Mesh(geo, floorMat);
+      floorMesh.receiveShadow = true;
+      floorGroup.add(floorMesh);
+
+      for (let i = 0; i < 28; i++) {
+        const rx = (hash2(i * 3.1, 9.4) - 0.5) * 70;
+        const rz = (hash2(i * 7.3, 2.1) - 0.5) * 70;
+        const s = 0.6 + hash2(i, 12.7) * (regime > 0 ? 2.2 : 1.2);
+        const rock = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(1, 1),
+          new THREE.MeshStandardMaterial({ color: regime === 0 ? 0x5c6670 : 0x252d3a, roughness: 0.94 })
+        );
+        rock.position.set(rx, seafloorY(rx, rz, depth) + s * 0.2, rz);
+        rock.scale.set(s * 1.2, s * 0.7, s);
+        rock.castShadow = true;
+        floorGroup.add(rock);
+      }
+    }
+
+    // Flora Group (Sunlight Zone corals & seagrass)
+    const floraGroup = new THREE.Group();
+    scene.add(floraGroup);
+    const coralColors = [0xd9776c, 0xe29d5b, 0x5bb8a9, 0xc97b9f, 0x72b095];
+    for (let i = 0; i < 32; i++) {
+      const cx = (hash2(i * 4.1, 1.3) - 0.5) * 56;
+      const cz = (hash2(i * 7.7, 2.5) - 0.5) * 56;
+      const cy = seafloorY(cx, cz, 20);
+      const coral = new THREE.Mesh(
+        i % 2 === 0 ? new THREE.IcosahedronGeometry(0.7, 1) : new THREE.CylinderGeometry(0.1, 0.25, 1.4, 7),
+        new THREE.MeshStandardMaterial({ color: coralColors[i % coralColors.length], roughness: 0.84 })
+      );
+      coral.position.set(cx, cy + 0.45, cz);
+      coral.scale.setScalar(0.7 + hash2(i, 5) * 0.9);
+      floraGroup.add(coral);
+    }
+    const grassGeo = new THREE.PlaneGeometry(0.14, 2.0, 1, 4);
+    grassGeo.translate(0, 1.0, 0);
+    const grassMat = new THREE.MeshStandardMaterial({ color: 0x3b8a62, side: THREE.DoubleSide, roughness: 0.8 });
+    const grassMesh = new THREE.InstancedMesh(grassGeo, grassMat, 260);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < 260; i++) {
+      const gx = (hash2(i * 2.9, 8.2) - 0.5) * 54;
+      const gz = (hash2(i * 5.3, 4.1) - 0.5) * 54;
+      dummy.position.set(gx, seafloorY(gx, gz, 20) - 0.1, gz);
+      dummy.rotation.set(0, hash2(i, 3) * Math.PI, 0);
+      dummy.scale.setScalar(0.7 + hash2(i, 9) * 0.9);
+      dummy.updateMatrix();
+      grassMesh.setMatrixAt(i, dummy.matrix);
+    }
+    floraGroup.add(grassMesh);
+
+    // Particles (Marine snow, bubbles, bioluminescence)
+    const snowCount = 900;
+    const snowPos = new Float32Array(snowCount * 3);
+    for (let i = 0; i < snowCount; i++) {
+      snowPos[i * 3] = (Math.random() - 0.5) * 76;
+      snowPos[i * 3 + 1] = (Math.random() - 0.5) * 40;
+      snowPos[i * 3 + 2] = (Math.random() - 0.5) * 76;
+    }
+    const snowGeo = new THREE.BufferGeometry();
+    snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+    const snowPoints = new THREE.Points(
+      snowGeo,
+      new THREE.PointsMaterial({ size: 0.1, color: 0xb8e4f0, transparent: true, opacity: 0.35, depthWrite: false })
+    );
+    scene.add(snowPoints);
+
+    const bioCount = 240;
+    const bioPos = new Float32Array(bioCount * 3);
+    for (let i = 0; i < bioCount; i++) {
+      bioPos[i * 3] = (Math.random() - 0.5) * 64;
+      bioPos[i * 3 + 1] = (Math.random() - 0.5) * 34;
+      bioPos[i * 3 + 2] = (Math.random() - 0.5) * 64;
+    }
+    const bioGeo = new THREE.BufferGeometry();
+    bioGeo.setAttribute('position', new THREE.BufferAttribute(bioPos, 3));
+    const bioMat = new THREE.PointsMaterial({
+      size: 0.2, color: 0x5efce8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    const bioPoints = new THREE.Points(bioGeo, bioMat);
+    scene.add(bioPoints);
+
+    // Microplastic swarm for user-introduced microplastics
+    const mpCount = 500;
+    const mpPos = new Float32Array(mpCount * 3);
+    const mpCol = new Float32Array(mpCount * 3);
+    const mpPal = [[0.22,0.78,0.98],[0.98,0.42,0.48],[0.98,0.82,0.25],[0.32,0.94,0.76]];
+    for (let i = 0; i < mpCount; i++) {
+      mpPos[i*3] = (Math.random()-0.5)*36; mpPos[i*3+1] = (Math.random()-0.5)*16; mpPos[i*3+2] = (Math.random()-0.5)*30;
+      const p = mpPal[i % mpPal.length];
+      mpCol[i*3] = p[0]; mpCol[i*3+1] = p[1]; mpCol[i*3+2] = p[2];
+    }
+    const mpGeo = new THREE.BufferGeometry();
+    mpGeo.setAttribute('position', new THREE.BufferAttribute(mpPos, 3));
+    mpGeo.setAttribute('color', new THREE.BufferAttribute(mpCol, 3));
+    const mpPoints = new THREE.Points(mpGeo, new THREE.PointsMaterial({ size: 0.15, vertexColors: true, transparent: true, opacity: 0.88, depthWrite: false }));
+    mpPoints.visible = false;
+    scene.add(mpPoints);
+
+    const injectedGroup = new THREE.Group();
+    scene.add(injectedGroup);
+
+    const interactiveMeshes = [];
+    const animals = [];
+    const wasteItems = [];
+    const animalsGroup = new THREE.Group();
+    const wasteGroup = new THREE.Group();
+    scene.add(animalsGroup, wasteGroup);
+
+    const petBottleGeo = new THREE.LatheGeometry([
+      new THREE.Vector2(0.001, -0.34),
+      new THREE.Vector2(0.13, -0.34),
+      new THREE.Vector2(0.155, -0.28),
+      new THREE.Vector2(0.15, -0.18),
+      new THREE.Vector2(0.16, -0.12),
+      new THREE.Vector2(0.125, -0.02),
+      new THREE.Vector2(0.155, 0.08),
+      new THREE.Vector2(0.155, 0.19),
+      new THREE.Vector2(0.135, 0.25),
+      new THREE.Vector2(0.085, 0.31),
+      new THREE.Vector2(0.052, 0.35),
+      new THREE.Vector2(0.064, 0.365),
+      new THREE.Vector2(0.052, 0.375),
+      new THREE.Vector2(0.052, 0.41),
+    ], 20);
+
+    function createBottleMesh(highlighted = false) {
+      const grp = new THREE.Group();
+      const body = new THREE.Mesh(
+        petBottleGeo,
+        new THREE.MeshPhysicalMaterial({
+          color: 0xbfe7fb, transparent: true, opacity: 0.68, roughness: 0.14,
+          emissive: highlighted ? 0x64ffda : 0x000000, emissiveIntensity: highlighted ? 0.55 : 0,
+        })
+      );
+      const cap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.058, 0.058, 0.065, 16),
+        new THREE.MeshStandardMaterial({ color: 0x1d6fd8, roughness: 0.35, emissive: highlighted ? 0x38bdf8 : 0x000000, emissiveIntensity: highlighted ? 0.5 : 0 })
+      );
+      cap.position.y = 0.43;
+      const label = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.159, 0.157, 0.11, 20, 1, true),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.5, side: THREE.DoubleSide, emissive: highlighted ? 0x38bdf8 : 0x000000, emissiveIntensity: highlighted ? 0.45 : 0 })
+      );
+      label.position.y = 0.13;
+      grp.add(body, cap, label);
+      return grp;
+    }
+
+    function injectPollution(kind) {
+      pollutionLevels[kind] = Math.min(6, pollutionLevels[kind] + 1);
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      const ox = camera.position.x + fwd.x * 5.8 + (Math.random() - 0.5) * 1.4;
+      const oy = Math.max(-7.5, Math.min(7.5, camera.position.y + fwd.y * 5.8));
+      const oz = camera.position.z + fwd.z * 5.8 + (Math.random() - 0.5) * 1.4;
+      const now = performance.now();
+
+      if (kind === 'plastic') {
+        const bottle = createBottleMesh(true);
+        const bag = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 1), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.54, side: THREE.DoubleSide, emissive: 0x64ffda, emissiveIntensity: 0.6 }));
+        bag.position.set(1.5, -0.3, 0.8);
+        const glowLight = new THREE.PointLight(0x64ffda, 2.6, 6);
+        const grp = new THREE.Group();
+        grp.add(bottle, bag, glowLight);
+        const payload = { kind: 'Marine Debris', title: 'Introduced Plastic Bottles & Bags', sub: 'PET / LDPE Polymer', rows: [['Category', 'plastic'], ['Source', 'User Simulation Input']], desc: 'Marine animals such as sea turtles and fish may mistake plastic bags for prey, ingest fragments, or become entangled.', removableGroup: grp, removeKind: 'plastic' };
+        grp.traverse((o) => { if (o.isMesh) { o.userData = { label: 'Added Plastic (Click to Inspect/Remove)', payload }; interactiveMeshes.push(o); } });
+        grp.position.set(ox, oy + 4.5, oz);
+        injectedGroup.add(grp);
+        injectedVisuals.push({ g: grp, kind, targetY: oy, spawnedAt: now });
+      } else if (kind === 'fishing') {
+        const net = new THREE.Mesh(new THREE.TorusKnotGeometry(0.58, 0.05, 36, 6, 2, 3), new THREE.MeshStandardMaterial({ color: 0x556b5d, wireframe: true, emissive: 0xfbbf24, emissiveIntensity: 0.72 }));
+        const rope = new THREE.Mesh(new THREE.TorusKnotGeometry(0.38, 0.045, 36, 6, 3, 2), new THREE.MeshStandardMaterial({ color: 0x35738a, emissive: 0xfbbf24, emissiveIntensity: 0.65 }));
+        rope.position.set(-1.3, -0.4, 0.6);
+        const glowLight = new THREE.PointLight(0xfbbf24, 2.6, 6);
+        const grp = new THREE.Group();
+        grp.add(net, rope, glowLight);
+        const payload = { kind: 'Marine Debris', title: 'Introduced Fishing Nets & Ropes', sub: 'Braided Nylon / Polypropylene', rows: [['Category', 'fishing'], ['Source', 'User Simulation Input']], desc: 'Derelict nets and synthetic ropes trap and injure swimming organisms.', removableGroup: grp, removeKind: 'fishing' };
+        grp.traverse((o) => { if (o.isMesh) { o.userData = { label: 'Added Fishing Gear (Click to Inspect/Remove)', payload }; interactiveMeshes.push(o); } });
+        grp.position.set(ox, oy + 4.5, oz);
+        injectedGroup.add(grp);
+        injectedVisuals.push({ g: grp, kind, targetY: oy, spawnedAt: now });
+      } else if (kind === 'chemical') {
+        const plume = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(2.3, 2),
+          new THREE.MeshStandardMaterial({ color: 0x9333ea, emissive: 0x4ade80, emissiveIntensity: 0.4, transparent: true, opacity: 0.36, roughness: 0.8 })
+        );
+        plume.position.set(ox, oy + 4.0, oz);
+        plume.scale.setScalar(0.3);
+        injectedGroup.add(plume);
+        injectedVisuals.push({ g: plume, kind, targetY: oy, spawnedAt: now });
+      } else if (kind === 'oil') {
+        const slick = new THREE.Mesh(
+          new THREE.CircleGeometry(4.8, 28),
+          new THREE.MeshStandardMaterial({ color: 0x09070a, roughness: 0.15, metalness: 0.65, transparent: true, opacity: 0.86, side: THREE.DoubleSide })
+        );
+        slick.rotation.x = -Math.PI / 2;
+        slick.position.set(ox, Math.min(11, oy + 3.0), oz);
+        slick.scale.setScalar(0.25);
+        injectedGroup.add(slick);
+        injectedVisuals.push({ g: slick, kind, targetY: Math.min(11, oy + 3.0), spawnedAt: now });
+      } else if (kind === 'microplastics') {
+        mpPoints.visible = true;
+      }
+      refreshPollutionHud();
+    }
+
+    function removePollutionType(kind) {
+      if (pollutionLevels[kind] <= 0) return;
+      pollutionLevels[kind] = Math.max(0, pollutionLevels[kind] - 1);
+      for (let i = injectedVisuals.length - 1; i >= 0; i--) {
+        if (injectedVisuals[i].kind === kind) {
+          injectedGroup.remove(injectedVisuals[i].g);
+          injectedVisuals.splice(i, 1);
+          break;
+        }
+      }
+      if (kind === 'microplastics' && pollutionLevels.microplastics === 0) mpPoints.visible = false;
+      refreshPollutionHud();
+    }
+
+    function refreshPollutionHud() {
+      let total = 0;
+      const lines = [];
+      Object.keys(pollutionLevels).forEach((k) => {
+        const c = pollutionLevels[k];
+        total += c;
+        document.getElementById(`cnt-${k}`).textContent = String(c);
+        const rmBtn = document.querySelector(`[data-remove="${k}"]`);
+        if (rmBtn) rmBtn.style.display = c > 0 ? 'inline-block' : 'none';
+        if (c > 0) {
+          const [color, msg] = IMPACT_TEXT[k];
+          lines.push(`<div style="margin-bottom:4px;"><strong style="color:${color};">${msg}</strong></div>`);
+        }
+      });
+      const cleanBtn = document.getElementById('btn-clean-all');
+      cleanBtn.style.display = total > 0 ? 'inline-block' : 'none';
+      cleanBtn.textContent = `Clean (${total})`;
+      const box = document.getElementById('impact-box');
+      box.style.display = lines.length > 0 ? 'block' : 'none';
+      box.innerHTML = lines.join('');
+    }
+
+    document.querySelectorAll('[data-inject]').forEach((btn) => {
+      btn.addEventListener('click', () => injectPollution(btn.dataset.inject));
+    });
+    document.querySelectorAll('[data-remove]').forEach((btn) => {
+      btn.addEventListener('click', () => removePollutionType(btn.dataset.remove));
+    });
+    document.getElementById('btn-clean-all').addEventListener('click', () => {
+      Object.keys(pollutionLevels).forEach((k) => { pollutionLevels[k] = 0; });
+      injectedGroup.clear();
+      injectedVisuals.length = 0;
+      mpPoints.visible = false;
+      refreshPollutionHud();
+    });
+
+    const SPECIES_META = {
+      fish: { kind: 'Marine Organism', title: 'Blue-Green Reef Damselfish', sub: 'Chromis viridis', rows: [['Habitat', 'Coral reef lagoons'], ['Depth Range', '1 – 40 m'], ['Conservation', 'Least Concern (IUCN)']], desc: 'Schooling reef fish sheltering among branching corals in sunlit coastal waters.' },
+      turtle: { kind: 'Marine Organism', title: 'Green Sea Turtle', sub: 'Chelonia mydas', rows: [['Habitat', 'Seagrass & coral reefs'], ['Depth Range', '0 – 180 m'], ['Conservation', 'Endangered (IUCN)']], desc: 'Grazes seagrass beds; threatened by drifting LDPE plastic bags resembling jellyfish.' },
+      ray: { kind: 'Marine Organism', title: 'Reef Manta Ray', sub: 'Mobula alfredi', rows: [['Habitat', 'Reef channels & upwelling'], ['Depth Range', '0 – 430 m'], ['Conservation', 'Vulnerable (IUCN)']], desc: 'Filter-feeding pelagic ray gliding smoothly through ocean currents.' },
+      jellyfish: { kind: 'Marine Organism', title: 'Mesopelagic Jellyfish', sub: 'Pelagia noctiluca', rows: [['Habitat', 'Open water column'], ['Depth Range', '50 – 1,000 m'], ['Conservation', 'Not Evaluated']], desc: 'Translucent cnidarian capable of subtle bioluminescence in twilight waters.' },
+      anglerfish: { kind: 'Marine Organism', title: 'Blackdevil Anglerfish', sub: 'Melanocetus johnsonii', rows: [['Habitat', 'Bathypelagic darkness'], ['Depth Range', '1,000 – 3,800 m'], ['Conservation', 'Least Concern (IUCN)']], desc: 'Deep-sea predator carrying a bacterial bioluminescent esca lure.' },
+      sea_cucumber: { kind: 'Marine Organism', title: 'Abyssal Sea Cucumber', sub: 'Psychropotes longicauda', rows: [['Habitat', 'Abyssal benthic ooze'], ['Depth Range', '3,800 – 5,800 m'], ['Conservation', 'Least Concern (IUCN)']], desc: 'Deposit feeder crawling across deep-sea sediment.' },
+      snailfish: { kind: 'Marine Organism', title: 'Mariana Hadal Snailfish', sub: 'Pseudoliparis swirei', rows: [['Habitat', 'Hadal trench walls'], ['Depth Range', '6,100 – 8,200 m'], ['Conservation', 'Data Deficient (IUCN)']], desc: 'Gelatinous trench-dwelling fish adapted to pressures above 800 atm.' },
+      shark: { kind: 'Marine Organism', title: 'Blacktip Reef Shark', sub: 'Carcharhinus melanopterus', rows: [['Habitat', 'Coral reef drop-offs'], ['Depth Range', '0 – 75 m'], ['Conservation', 'Vulnerable (IUCN)']], desc: 'Agile apex reef predator patrolling coral slopes.' },
+      whale: { kind: 'Marine Organism', title: 'Humpback Whale', sub: 'Megaptera novaeangliae', rows: [['Habitat', 'Pelagic corridors'], ['Depth Range', '0 – 250 m'], ['Conservation', 'Least Concern (IUCN)']], desc: 'Baleen whale gliding calmly through upper ocean waters.' },
+      octopus: { kind: 'Marine Organism', title: 'Common Reef Octopus', sub: 'Octopus vulgaris', rows: [['Habitat', 'Rocky coral crevices'], ['Depth Range', '0 – 200 m'], ['Conservation', 'Least Concern (IUCN)']], desc: 'Eight-armed cephalopod navigating reef crevices.' },
+      seahorse: { kind: 'Marine Organism', title: 'Lined Seahorse', sub: 'Hippocampus erectus', rows: [['Habitat', 'Seagrass meadows'], ['Depth Range', '0 – 75 m'], ['Conservation', 'Vulnerable (IUCN)']], desc: 'Upright bony fish anchoring to swaying seagrass blades.' },
+    };
+
+    function createAnimal(type, minD, maxD, anchor, radius, speed, phase, benthic = false, scale = 1) {
+      const g = new THREE.Group();
+      g.scale.setScalar(scale);
+      if (type === 'fish' || type === 'snailfish') {
+        const body = new THREE.Mesh(
+          new THREE.SphereGeometry(0.42, 12, 10),
+          new THREE.MeshStandardMaterial({ color: type === 'fish' ? 0x4ecdc4 : 0xd6c8cc, roughness: 0.35 })
+        );
+        body.scale.set(0.45, 0.58, 1.2);
+        const tail = new THREE.Mesh(
+          new THREE.ConeGeometry(0.24, 0.48, 4),
+          new THREE.MeshStandardMaterial({ color: type === 'fish' ? 0x38bdf8 : 0xb8a8ac })
+        );
+        tail.rotation.x = Math.PI / 2;
+        tail.position.z = -0.6;
+        g.add(body, tail);
+      } else if (type === 'turtle') {
+        const carapace = new THREE.Mesh(new THREE.SphereGeometry(0.82, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: 0x4f6d3f, roughness: 0.64 }));
+        carapace.position.y = 0.08;
+        carapace.scale.set(0.92, 0.34, 1.24);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.08, 8, 20), new THREE.MeshStandardMaterial({ color: 0x9c8b53, roughness: 0.68 }));
+        rim.rotation.x = Math.PI / 2;
+        rim.position.y = 0.04;
+        rim.scale.set(0.94, 1.26, 0.45);
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.78, 14, 10), new THREE.MeshStandardMaterial({ color: 0xd9cfa1, roughness: 0.7 }));
+        belly.position.y = -0.04;
+        belly.scale.set(0.84, 0.16, 1.14);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), new THREE.MeshStandardMaterial({ color: 0x6e8c54, roughness: 0.58 }));
+        head.position.set(0, 0.1, 1.18);
+        head.scale.set(0.85, 0.75, 1.1);
+        const fL = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.15, 6), new THREE.MeshStandardMaterial({ color: 0x5c7a47, roughness: 0.62 }));
+        fL.position.set(-0.98, -0.02, 0.35); fL.rotation.set(0.1, 0.4, Math.PI / 2); fL.scale.set(0.12, 1, 0.5);
+        const fR = fL.clone(); fR.position.x = 0.98; fR.rotation.set(0.1, -0.4, -Math.PI / 2);
+        const rL = new THREE.Mesh(new THREE.SphereGeometry(0.26, 8, 6), new THREE.MeshStandardMaterial({ color: 0x536e40 }));
+        rL.position.set(-0.45, -0.04, -0.88); rL.scale.set(1.2, 0.2, 0.6);
+        const rR = rL.clone(); rR.position.x = 0.45;
+        g.add(carapace, rim, belly, head, fL, fR, rL, rR);
+      } else if (type === 'shark') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.66, 16, 12), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.36 }));
+        body.scale.set(0.46, 0.48, 1.85);
+        const snout = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.68, 12), new THREE.MeshStandardMaterial({ color: 0x64748b }));
+        snout.rotation.x = Math.PI / 2; snout.position.z = 1.12;
+        const dorsal = new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.85, 4), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+        dorsal.position.set(0, 0.52, -0.05); dorsal.rotation.x = -0.35; dorsal.scale.set(0.2, 1, 0.6);
+        const tail = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.8, 4), new THREE.MeshStandardMaterial({ color: 0x475569 }));
+        tail.position.set(0, 0.16, -1.35); tail.rotation.x = -0.5; tail.scale.set(0.16, 1, 0.5);
+        g.add(body, snout, dorsal, tail);
+      } else if (type === 'whale') {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.85, 20, 14), new THREE.MeshStandardMaterial({ color: 0x25364a, roughness: 0.48 }));
+        body.scale.set(0.88, 0.78, 2.7);
+        const belly = new THREE.Mesh(new THREE.SphereGeometry(0.8, 14, 10), new THREE.MeshStandardMaterial({ color: 0xa8bac9, roughness: 0.55 }));
+        belly.position.set(0, -0.26, 0.55); belly.scale.set(0.68, 0.45, 1.7);
+        const finL = new THREE.Mesh(new THREE.SphereGeometry(0.65, 10, 8), new THREE.MeshStandardMaterial({ color: 0x33485e }));
+        finL.position.set(-1.55, -0.2, 0.35); finL.scale.set(1.6, 0.08, 0.42);
+        const finR = finL.clone(); finR.position.x = 1.55;
+        const fluke = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.6), new THREE.MeshStandardMaterial({ color: 0x1f2e40 }));
+        fluke.position.set(0, 0.02, -2.45);
+        g.add(body, belly, finL, finR, fluke);
+      } else if (type === 'octopus') {
+        const mantlePts = [
+          new THREE.Vector2(0.01, -0.35), new THREE.Vector2(0.28, -0.25), new THREE.Vector2(0.42, 0.0),
+          new THREE.Vector2(0.46, 0.32), new THREE.Vector2(0.36, 0.62), new THREE.Vector2(0.18, 0.84), new THREE.Vector2(0.01, 0.92),
+        ];
+        const mantle = new THREE.Mesh(new THREE.LatheGeometry(mantlePts, 18), new THREE.MeshStandardMaterial({ color: 0x9a4433, roughness: 0.54 }));
+        mantle.position.set(0, 0.14, 0.12); mantle.rotation.x = -0.75;
+        const collar = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 10), new THREE.MeshStandardMaterial({ color: 0x8c3b2c, roughness: 0.56 }));
+        collar.position.set(0, -0.02, 0.18); collar.scale.set(1.05, 0.72, 0.92);
+        const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), new THREE.MeshStandardMaterial({ color: 0xd4a359 }));
+        eyeL.position.set(-0.2, 0.08, 0.3);
+        const eyeR = eyeL.clone(); eyeR.position.x = 0.2;
+        g.add(mantle, collar, eyeL, eyeR);
+        for (let k = 0; k < 8; k++) {
+          const spread = (k % 2 === 0 ? 1 : -1) * 0.14;
+          const curl = 0.22 + (k % 3) * 0.12;
+          const curve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0, 0),
+            new THREE.Vector3(spread * 0.5, -0.14, -0.45),
+            new THREE.Vector3(-spread * 0.6, -0.22 - curl * 0.25, -0.95),
+            new THREE.Vector3(spread * 0.9, -0.1 + curl * 0.2, -1.42),
+            new THREE.Vector3(0, -0.24, -1.85),
+          ]);
+          const arm = new THREE.Mesh(new THREE.TubeGeometry(curve, 16, 0.055, 8, false), new THREE.MeshStandardMaterial({ color: 0xa64b39, roughness: 0.58 }));
+          const ang = ((k - 3.5) / 7) * 1.45;
+          const pitch = k % 2 === 0 ? 0.16 : -0.12;
+          arm.position.set(Math.sin(ang) * 0.16, -0.08 + pitch * 0.4, 0.08);
+          arm.rotation.set(pitch, ang, 0);
+          g.add(arm);
+        }
+      } else if (type === 'seahorse') {
+        const spine = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(0, 0.62, 0.08), new THREE.Vector3(0, 0.42, -0.04), new THREE.Vector3(0, 0.2, 0.12),
+          new THREE.Vector3(0, -0.04, 0.08), new THREE.Vector3(0, -0.28, -0.04), new THREE.Vector3(0, -0.48, -0.12),
+          new THREE.Vector3(0, -0.58, -0.01), new THREE.Vector3(0, -0.52, 0.11), new THREE.Vector3(0, -0.42, 0.05),
+        ]);
+        const body = new THREE.Mesh(new THREE.TubeGeometry(spine, 28, 0.075, 10, false), new THREE.MeshStandardMaterial({ color: 0xb58338, roughness: 0.58 }));
+        const chest = new THREE.Mesh(
+          new THREE.LatheGeometry([
+            new THREE.Vector2(0.02, -0.24), new THREE.Vector2(0.11, -0.12), new THREE.Vector2(0.16, 0.02),
+            new THREE.Vector2(0.13, 0.16), new THREE.Vector2(0.06, 0.26), new THREE.Vector2(0.02, 0.32),
+          ], 14),
+          new THREE.MeshStandardMaterial({ color: 0xc99746, roughness: 0.52 })
+        );
+        chest.position.set(0, 0.08, 0.1); chest.rotation.x = 0.18;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xbd8c3e, roughness: 0.52 }));
+        head.position.set(0, 0.64, 0.11); head.scale.set(0.85, 1.05, 1.15);
+        const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.044, 0.26, 8), new THREE.MeshStandardMaterial({ color: 0xc99746 }));
+        snout.rotation.x = Math.PI / 2 + 0.15; snout.position.set(0, 0.6, 0.27);
+        const fin = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshStandardMaterial({ color: 0xebd296, transparent: true, opacity: 0.65 }));
+        fin.position.set(0, 0.12, -0.1); fin.scale.set(0.15, 1.0, 0.7);
+        g.add(body, chest, head, snout, fin);
+      } else if (type === 'ray') {
+        const disc = new THREE.Mesh(new THREE.ConeGeometry(1.1, 1.6, 4), new THREE.MeshStandardMaterial({ color: 0x2c3f50, roughness: 0.45 }));
+        disc.rotation.x = Math.PI / 2;
+        disc.scale.set(1.5, 0.14, 1.0);
+        g.add(disc);
+      } else if (type === 'jellyfish') {
+        const bell = new THREE.Mesh(
+          new THREE.SphereGeometry(0.7, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58),
+          new THREE.MeshStandardMaterial({ color: 0xc084fc, emissive: 0x6366f1, emissiveIntensity: 0.72, transparent: true, opacity: 0.6, side: THREE.DoubleSide })
+        );
+        const core = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xec4899, emissiveIntensity: 0.65, transparent: true, opacity: 0.55 }));
+        core.position.y = 0.2;
+        g.add(bell, core);
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI * 2) / 8;
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.006, 1.6, 6), new THREE.MeshStandardMaterial({ color: 0xe9d5ff, transparent: true, opacity: 0.5 }));
+          t.position.set(Math.cos(ang) * 0.34, -0.8, Math.sin(ang) * 0.34);
+          g.add(t);
+        }
+      }
+
+      const meta = SPECIES_META[type];
+      g.traverse((o) => { if (o.isMesh) { o.userData = { label: meta.title, payload: meta }; interactiveMeshes.push(o); } });
+      animalsGroup.add(g);
+      animals.push({ g, type, minD, maxD, anchor, radius, speed, phase, benthic });
+    }
+
+    for (let i = 0; i < 10; i++) createAnimal('fish', 0, 11000, [-3 + Math.sin(i) * 3, -4 + Math.cos(i) * 1.5, -5], 10, 0.34, 0.2 + i * 0.08);
+    createAnimal('turtle', 0, 11000, [3.5, -2.5, -5], 12, 0.15, 0.5, false, 1.05);
+    createAnimal('turtle', 0, 11000, [-9, -1, -10], 13, 0.12, 2.7, false, 1.0);
+    createAnimal('ray', 0, 11000, [0, 1.5, -9], 16, 0.11, 1.2, false, 1.2);
+    createAnimal('shark', 0, 11000, [-7, 0.5, -10], 16, 0.22, 0.8, false, 1.15);
+    createAnimal('shark', 0, 11000, [8, 2.0, -14], 15, 0.25, 3.6, false, 1.1);
+    createAnimal('whale', 0, 11000, [0, 5.5, -16], 21, 0.065, 0.9, false, 2.1);
+    createAnimal('octopus', 0, 11000, [-5.5, -2.5, -5], 9.5, 0.14, 0.4, false, 1.05);
+    createAnimal('octopus', 0, 11000, [7.0, -0.7, -9], 8.5, 0.17, 2.6, false, 1.05);
+    for (let i = 0; i < 4; i++) createAnimal('seahorse', 0, 11000, [(i - 1.5) * 4.5, -4.5 + (i % 2) * 1.6, -2.5 - (i % 2) * 4.5], 5.5, 0.18 + (i % 2) * 0.04, i * 1.5, false, 1.15);
+    for (let i = 0; i < 7; i++) createAnimal('jellyfish', 0, 11000, [(hash2(i, 1) - 0.5) * 28, (hash2(i, 2) - 0.5) * 9 + 1.5, (hash2(i, 3) - 0.5) * 24 - 3], 3.5, 0.09, i * 1.1);
+
+    const WASTE_TPLS = [
+      { type: 'bottle', cat: 'plastic', label: 'Single-Use Plastic Bottle', mat: 'PET Polymer', minD: 0, maxD: 350, buoyancy: 'positive', source: 'Optical Surface Buoy (Simulated)', impact: 'Photodegrades into microplastics and leaches chemical additives.' },
+      { type: 'bag', cat: 'plastic', label: 'Drifting Film Plastic Bag', mat: 'LDPE Polyethylene', minD: 0, maxD: 850, buoyancy: 'neutral', source: 'AUV Optical Survey (Simulated)', impact: 'Frequently mistaken for jellyfish by sea turtles and marine predators.' },
+      { type: 'packaging', cat: 'packaging', label: 'Food Packaging Wrapper', mat: 'Polypropylene / Foil', minD: 40, maxD: 2200, buoyancy: 'negative', source: 'Midwater Transect (Estimated)', impact: 'Sinks as biofilm grows, carrying surface polymers into mesopelagic zones.' },
+      { type: 'net', cat: 'fishing', label: 'Derelict Fishing Net', mat: 'Braided Nylon Monofilament', minD: 120, maxD: 4200, buoyancy: 'negative', source: 'ROV Acoustic Survey (Estimated)', impact: 'Continues ghost-fishing and snags benthic habitats for years.' },
+      { type: 'can', cat: 'metal_glass', label: 'Corroded Metal Can', mat: 'Coated Aluminum Alloy', minD: 500, maxD: 6200, buoyancy: 'negative', source: 'Benthic Lander (Estimated)', impact: 'Corrodes slowly on deep plains, releasing trace metals.' },
+      { type: 'glass', cat: 'metal_glass', label: 'Sunken Glass Bottle', mat: 'Soda-Lime Glass', minD: 1100, maxD: 6200, buoyancy: 'negative', source: 'Submersible Survey (Estimated)', impact: 'Persists for centuries along deep-sea shipping corridors.' },
+      { type: 'packaging', cat: 'plastic', label: 'Hadal Trench Polymer Film', mat: 'Single-Use Polymer (Trench Ref)', minD: 6000, maxD: 11000, buoyancy: 'negative', source: 'Hadal Lander Ref (Simulated Placement)', impact: 'Shows persistent plastics reaching even >7,000 m trenches.' },
+    ];
+
+    function buildWasteField() {
+      wasteGroup.clear();
+      wasteItems.length = 0;
+      const factor = healthyMode ? 0.22 : LOCATIONS[locationId].factor;
+      const count = Math.max(8, Math.round(30 * factor));
+      for (let i = 0; i < count; i++) {
+        const tpl = WASTE_TPLS[i % WASTE_TPLS.length];
+        if (categoryFilter !== 'all' && tpl.cat !== categoryFilter) continue;
+        const g = new THREE.Group();
+        if (tpl.type === 'bottle') {
+          g.add(createBottleMesh(false));
+        } else if (tpl.type === 'bag') {
+          const bag = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36, 1), new THREE.MeshStandardMaterial({ color: 0xd8e3eb, transparent: true, opacity: 0.45, side: THREE.DoubleSide }));
+          bag.scale.set(0.9, 1.15, 0.5);
+          g.add(bag);
+        } else if (tpl.type === 'packaging') {
+          const pk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.34, 1), new THREE.MeshStandardMaterial({ color: 0xc87b32, metalness: 0.6, roughness: 0.32 }));
+          pk.scale.set(1.0, 0.18, 0.72);
+          g.add(pk);
+        } else if (tpl.type === 'net') {
+          const net = new THREE.Mesh(new THREE.TorusKnotGeometry(0.4, 0.04, 36, 6, 2, 3), new THREE.MeshStandardMaterial({ color: 0x556b5d, wireframe: true }));
+          g.add(net);
+        } else if (tpl.type === 'can') {
+          const can = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.15, 0.42, 12), new THREE.MeshStandardMaterial({ color: 0x9aa5b1, metalness: 0.8, roughness: 0.4 }));
+          g.add(can);
+        } else {
+          const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.15, 0.52, 12), new THREE.MeshPhysicalMaterial({ color: 0x2f5e42, transparent: true, opacity: 0.78, roughness: 0.15 }));
+          g.add(gl);
+        }
+
+        if (heatMode) {
+          const halo = new THREE.Mesh(new THREE.SphereGeometry(i % 3 === 0 ? 1.7 : 1.0, 12, 10), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.18, depthWrite: false }));
+          g.add(halo);
+        }
+
+        const loc = LOCATIONS[locationId];
+        const payload = {
+          kind: 'Marine Debris',
+          title: tpl.label,
+          sub: tpl.mat,
+          rows: [
+            ['Category', tpl.cat.replace('_', ' / ')],
+            ['Location', `${loc.name} (${loc.coords})`],
+            ['Source', tpl.source],
+            ['Buoyancy', tpl.buoyancy],
+          ],
+          desc: tpl.impact,
+          removableGroup: g,
+        };
+        g.traverse((o) => { if (o.isMesh) { o.userData = { label: tpl.label, payload }; interactiveMeshes.push(o); } });
+
+        const bx = (hash2(i * 3.7, 1) - 0.5) * 44;
+        const by = (hash2(i * 8.1, 2) - 0.5) * 16;
+        const bz = (hash2(i * 11.3, 3) - 0.5) * 44;
+        g.position.set(bx, by, bz);
+        wasteGroup.add(g);
+        wasteItems.push({ g, tpl, bx, by, bz, phase: hash2(i, 4) * 6.28 });
+      }
+    }
+    buildWasteField();
+
+    // --- First-Person Controls ---
+    let yaw = 0, pitch = -0.04, tYaw = 0, tPitch = -0.04, dragging = false, moved = 0;
+    let lastPtr = { x: 0, y: 0 };
+    const keys = {};
+    const raycaster = new THREE.Raycaster();
+    const pointerNdc = new THREE.Vector2();
+    const hoverTag = document.getElementById('hover-tag');
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      dragging = true; moved = 0; lastPtr = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('pointermove', (e) => {
+      pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      if (dragging) {
+        const dx = e.clientX - lastPtr.x, dy = e.clientY - lastPtr.y;
+        moved += Math.abs(dx) + Math.abs(dy);
+        lastPtr = { x: e.clientX, y: e.clientY };
+        tYaw -= dx * 0.0038;
+        tPitch = Math.max(-1.35, Math.min(1.35, tPitch - dy * 0.0038));
+      } else {
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false).filter((h) => h.object.visible && h.object.parent?.visible);
+        if (hits.length > 0 && hits[0].object.userData.label) {
+          hoverTag.style.display = 'block';
+          hoverTag.style.left = `${e.clientX}px`;
+          hoverTag.style.top = `${e.clientY}px`;
+          hoverTag.textContent = hits[0].object.userData.label;
+          renderer.domElement.style.cursor = 'pointer';
+        } else {
+          hoverTag.style.display = 'none';
+          renderer.domElement.style.cursor = 'grab';
+        }
+      }
+    });
+    window.addEventListener('pointerup', (e) => {
+      if (dragging && moved < 6) {
+        pointerNdc.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointerNdc.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(pointerNdc, camera);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false).filter((h) => h.object.visible && h.object.parent?.visible);
+        if (hits.length > 0 && hits[0].object.userData.payload) {
+          openInspector(hits[0].object.userData.payload);
+        }
+      }
+      dragging = false;
+    });
+    window.addEventListener('keydown', (e) => { keys[e.key.toLowerCase()] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+    window.addEventListener('keydown', (e) => { keys[e.key] = true; });
+    window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+    function openInspector(payload) {
+      document.getElementById('insp-kind').textContent = payload.kind;
+      document.getElementById('insp-title').textContent = payload.title;
+      document.getElementById('insp-sub').textContent = payload.sub;
+      document.getElementById('insp-desc').textContent = payload.desc;
+      const rowsEl = document.getElementById('insp-rows');
+      rowsEl.innerHTML = payload.rows.map(([k, v]) => `<div class="inspector-row"><span>${k}</span><span>${v}</span></div>`).join('');
+      const rmBtn = document.getElementById('insp-remove');
+      if (payload.kind === 'Marine Debris') {
+        rmBtn.style.display = 'block';
+        rmBtn.onclick = () => {
+          if (payload.removableGroup) {
+            payload.removableGroup.visible = false;
+            payload.removableGroup.parent?.remove(payload.removableGroup);
+            if (payload.removeKind && pollutionLevels[payload.removeKind] > 0) {
+              pollutionLevels[payload.removeKind]--;
+              refreshPollutionHud();
+            }
+          }
+          document.getElementById('inspector').classList.remove('visible');
+        };
+      } else {
+        rmBtn.style.display = 'none';
+      }
+      document.getElementById('inspector').classList.add('visible');
+    }
+    document.getElementById('insp-close').onclick = () => document.getElementById('inspector').classList.remove('visible');
+
+    // Web Audio Underwater Sound
+    let audioCtx = null, audioFilter = null;
+    function toggleAudio() {
+      const btn = document.getElementById('btn-audio');
+      if (audioCtx) {
+        audioCtx.close(); audioCtx = null; audioFilter = null;
+        btn.classList.remove('active');
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+      const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 3, audioCtx.sampleRate);
+      const ch = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < ch.length; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; ch[i] = last * 2.4; }
+      const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+      audioFilter = audioCtx.createBiquadFilter(); audioFilter.type = 'lowpass'; audioFilter.frequency.value = 260;
+      const gain = audioCtx.createGain(); gain.gain.value = 0.2;
+      src.connect(audioFilter); audioFilter.connect(gain); gain.connect(audioCtx.destination);
+      src.start();
+      btn.classList.add('active');
+    }
+
+    // UI Bindings
+    document.getElementById('category-select').addEventListener('change', (e) => { categoryFilter = e.target.value; buildWasteField(); });
+    document.getElementById('toggle-waste').onclick = (e) => { showWaste = !showWaste; e.target.classList.toggle('active', showWaste); wasteGroup.visible = showWaste; };
+    document.getElementById('toggle-animals').onclick = (e) => { showAnimals = !showAnimals; e.target.classList.toggle('active', showAnimals); animalsGroup.visible = showAnimals; };
+    document.getElementById('toggle-plants').onclick = (e) => { showPlants = !showPlants; e.target.classList.toggle('active', showPlants); floraGroup.visible = showPlants; };
+    document.getElementById('toggle-eco').onclick = (e) => {
+      healthyMode = !healthyMode;
+      e.target.classList.toggle('active', healthyMode);
+      e.target.textContent = healthyMode ? 'Healthy Ocean' : 'Polluted Survey';
+      buildWasteField();
+    };
+    document.getElementById('toggle-heat').onclick = (e) => { heatMode = !heatMode; e.target.classList.toggle('active', heatMode); buildWasteField(); };
+    document.getElementById('btn-light').onclick = (e) => { headlampOn = !headlampOn; e.target.classList.toggle('active', headlampOn); headlamp.visible = headlampOn; };
+    document.getElementById('btn-audio').onclick = toggleAudio;
+    document.getElementById('btn-reset').onclick = () => { camera.position.set(0, -1.5, 11); tYaw = 0; tPitch = -0.04; };
+    document.getElementById('btn-hud').onclick = (e) => {
+      hudMinimal = !hudMinimal; e.target.classList.toggle('active', hudMinimal);
+      document.getElementById('env-panel').style.display = hudMinimal ? 'none' : 'block';
+      document.getElementById('inject-panel').style.display = hudMinimal ? 'none' : 'block';
+    };
+    document.getElementById('btn-full').onclick = () => {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+      else document.exitFullscreen().catch(() => {});
+    };
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function updateTelemetry(d) {
+      const sTemp = locationId === 'coral_triangle' ? 28.5 : locationId === 'atlantic_shelf' ? 16.4 : 23.0;
+      const temp = sTemp - (d / 200) * (sTemp * 0.25);
+      const oilPen = pollutionLevels.oil * Math.max(0.2, 1 - d / 500);
+      const oxy = Math.max(0.8, 7.4 - pollutionLevels.chemical * 0.55 - oilPen * 0.45);
+      const ph = Math.max(7.1, 8.12 - pollutionLevels.chemical * 0.14);
+      const sal = 34.4 + pollutionLevels.chemical * 0.08;
+      const mult = healthyMode ? 0.18 : LOCATIONS[locationId].factor;
+      const turb = 1.1 * mult + pollutionLevels.chemical * 1.45 + oilPen * 1.65 + pollutionLevels.microplastics * 0.65;
+      const mp = Math.max(1.2, 110 * mult + pollutionLevels.microplastics * 180 + pollutionLevels.plastic * 24);
+
+      document.getElementById('val-temp').textContent = `${temp.toFixed(1)}°C`;
+      document.getElementById('val-ph').textContent = ph.toFixed(2);
+      document.getElementById('val-do').textContent = `${oxy.toFixed(1)} mg/L`;
+      document.getElementById('val-sal').textContent = `${sal.toFixed(2)} ppt`;
+      document.getElementById('val-turb').textContent = `${turb.toFixed(2)} NTU`;
+      document.getElementById('val-mp').textContent = `${mp.toFixed(0)}/m³`;
+    }
+
+    // --- Animation Loop ---
+    const clock = new THREE.Clock();
+    let lastHudSync = 0;
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, clock.getDelta());
+      const t = clock.elapsedTime;
+      const vs = getVisualState();
+
+      // Update shaders & atmosphere (always bright & clear, responding to chemical/oil)
+      const chemMix = Math.min(0.45, pollutionLevels.chemical * 0.14);
+      const oilDim = Math.max(0.62, 1 - pollutionLevels.oil * 0.12);
+      const fogR = lerp(vs.fog[0], 0.11, chemMix) * oilDim;
+      const fogG = lerp(vs.fog[1], 0.22, chemMix) * oilDim;
+      const fogB = lerp(vs.fog[2], 0.21, chemMix) * oilDim;
+      fog.color.setRGB(fogR, fogG, fogB);
+      fog.density = vs.fogD + pollutionLevels.chemical * 0.004 + pollutionLevels.oil * 0.003;
+      scene.background.setRGB(fogR, fogG, fogB);
+      domeMat.uniforms.uTop.value.setRGB(lerp(vs.top[0], 0.14, chemMix) * oilDim, lerp(vs.top[1], 0.28, chemMix) * oilDim, lerp(vs.top[2], 0.24, chemMix) * oilDim);
+      domeMat.uniforms.uBot.value.setRGB(vs.bot[0], vs.bot[1], vs.bot[2]);
+      domeMat.uniforms.uSnell.value = vs.ray * oilDim;
+      domeMat.uniforms.uTime.value = t;
+
+      surfaceMesh.visible = true;
+      surfaceMat.uniforms.uTime.value = t;
+      surfaceMat.uniforms.uStrength.value = 1.0;
+
+      raysGroup.visible = true;
+      rayMats.forEach((m) => { m.uniforms.uTime.value = t; m.uniforms.uStrength.value = vs.ray * oilDim; });
+
+      sunLight.intensity = vs.sun * oilDim;
+      ambientLight.intensity = vs.amb * oilDim;
+      hemiLight.intensity = vs.amb * 0.85 * oilDim;
+      headlamp.intensity = 1.8;
+
+      rebuildFloor(18);
+      floorGroup.visible = true;
+      if (floorMat) floorMat.opacity = 1.0;
+      floorGroup.position.y = 0;
+
+      floraGroup.visible = showPlants;
+      floraGroup.position.y = 0;
+
+      bioMat.opacity = 0.78 * vs.bio;
+      bioPoints.rotation.y = t * 0.015;
+      const sArr = snowGeo.attributes.position.array;
+      for (let i = 0; i < snowCount; i++) {
+        sArr[i * 3 + 1] -= 0.008 * dt * 60;
+        if (sArr[i * 3 + 1] < -20) sArr[i * 3 + 1] = 20;
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+
+      // Update camera
+      yaw += (tYaw - yaw) * Math.min(1, dt * 10);
+      pitch += (tPitch - pitch) * Math.min(1, dt * 10);
+      camera.quaternion.setFromEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ'));
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      const rgt = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      // Only move when keys are actively pressed - stop immediately on release
+      const wPressed = keys['w'] || keys['W'] || keys['arrowup'] || keys['ArrowUp'];
+      const sPressed = keys['s'] || keys['S'] || keys['arrowdown'] || keys['ArrowDown'];
+      const aPressed = keys['a'] || keys['A'] || keys['arrowleft'] || keys['ArrowLeft'];
+      const dPressed = keys['d'] || keys['D'] || keys['arrowright'] || keys['ArrowRight'];
+      const ePressed = keys['e'] || keys['E'] || keys[' '];
+      const qPressed = keys['q'] || keys['Q'] || keys['Shift'] || keys['shift'];
+      if (wPressed) camera.position.addScaledVector(fwd, 9 * dt);
+      if (sPressed) camera.position.addScaledVector(fwd, -9 * dt);
+      if (dPressed) camera.position.addScaledVector(rgt, 7.5 * dt);
+      if (aPressed) camera.position.addScaledVector(rgt, -7.5 * dt);
+      if (ePressed) camera.position.y = Math.min(12, camera.position.y + 4.5 * dt);
+      if (qPressed) camera.position.y = Math.max(-9.5, camera.position.y - 4.5 * dt);
+
+      headlamp.position.copy(camera.position).add(new THREE.Vector3(0, -0.35, 0));
+      headlampTarget.position.copy(camera.position).add(fwd.multiplyScalar(18));
+
+      // Animate Marine Animals (responding to fishing nets, chemical stress, oil depth shift)
+      animals.forEach((a, idx) => {
+        a.g.visible = true;
+        const trapped = pollutionLevels.fishing > 0 && (a.type === 'ray' || a.type === 'shark' || (a.type === 'fish' && idx % 4 === 0));
+        const speedMult = trapped ? 0.16 : pollutionLevels.chemical > 0 ? 0.55 : 1.0;
+        const at = t * a.speed * speedMult + a.phase;
+        if (a.benthic) {
+          const nx = a.anchor[0] + Math.sin(at * 0.4) * a.radius;
+          const nz = a.anchor[2] + Math.cos(at * 0.35) * a.radius;
+          a.g.position.set(nx, seafloorY(nx, nz, 18) + (a.type === 'octopus' ? 0.9 : 1.5), nz);
+          a.g.rotation.y = at * 0.4;
+        } else {
+          const rScale = trapped ? 0.2 : 1.0;
+          const oilShift = pollutionLevels.oil > 0 ? -1.8 : 0;
+          const nx = a.anchor[0] + Math.cos(at) * a.radius * rScale;
+          const nz = a.anchor[2] + Math.sin(at) * a.radius * rScale;
+          a.g.position.set(nx, a.anchor[1] + Math.sin(at * 1.6) * 0.9 + oilShift, nz);
+          if (a.type !== 'jellyfish' && a.type !== 'seahorse') a.g.rotation.y = Math.atan2(-Math.sin(at), Math.cos(at));
+        }
+      });
+
+      // Animate injected pollution drop-in / dispersion
+      injectedVisuals.forEach((v) => {
+        const elapsed = (performance.now() - v.spawnedAt) / 1000;
+        const prog = Math.min(1, elapsed / 1.4);
+        const ease = 1 - Math.pow(1 - prog, 3);
+        if (v.kind === 'chemical') {
+          v.g.position.y = lerp(v.targetY + 4.0, v.targetY, ease) + Math.sin(t * 0.5) * 0.4;
+          v.g.scale.setScalar(0.35 + ease * 1.15);
+          v.g.rotation.y += 0.008;
+        } else if (v.kind === 'oil') {
+          v.g.position.y = v.targetY;
+          v.g.scale.setScalar(0.25 + ease * 1.9);
+        } else {
+          v.g.position.y = lerp(v.targetY + 4.5, v.targetY, ease) + Math.sin(t * 0.7) * 0.45;
+          v.g.rotation.y += 0.006;
+        }
+      });
+
+      if (mpPoints.visible) {
+        const mArr = mpGeo.attributes.position.array;
+        const activeMp = Math.min(mpCount, Math.max(120, pollutionLevels.microplastics * 110));
+        for (let i = 0; i < activeMp; i++) {
+          mArr[i * 3] += Math.sin(t * 0.6 + i) * 0.015;
+          mArr[i * 3 + 1] += Math.cos(t * 0.5 + i) * 0.01;
+        }
+        mpGeo.setDrawRange(0, activeMp);
+        mpGeo.attributes.position.needsUpdate = true;
+      }
+
+      // Animate Waste
+      wasteItems.forEach((w) => {
+        if (!w.g.parent) return;
+        w.g.visible = true;
+        const wt = t + w.phase;
+        w.g.position.set(w.bx + Math.sin(wt * 0.25) * 1.4, w.by + Math.sin(wt * 0.6) * 0.65, w.bz + Math.cos(wt * 0.2) * 1.2);
+        w.g.rotation.x += 0.004;
+        w.g.rotation.y += 0.006;
+      });
+
+      if (t - lastHudSync > 0.08) {
+        lastHudSync = t;
+        updateTelemetry(18);
+        if (audioFilter && audioCtx) {
+          audioFilter.frequency.setTargetAtTime(290, audioCtx.currentTime, 0.25);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    updateTelemetry(currentDepth);
+    animate();
+  </script>
+</body>
+</html>

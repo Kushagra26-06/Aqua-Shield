@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aqua Shield - Protect Ocean Life</title>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --background: #0a192f;
+            --foreground: #e6f1ff;
+            --navy-dark: #020c1b;
+            --navy-light: #112240;
+            --cyan: #64ffda;
+            --cyan-dim: rgba(100, 255, 218, 0.1);
+            --text-secondary: #8892b0;
+        }
+
+        body {
+            background: linear-gradient(180deg, #0a192f 0%, #020c1b 50%, #001529 100%);
+            color: var(--foreground);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            letter-spacing: 0.02em;
+            line-height: 1.8;
+        }
+
+        /* Underwater background image overlay */
+        .underwater-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background:
+                linear-gradient(180deg, rgba(10, 25, 47, 0.7) 0%, rgba(2, 12, 27, 0.8) 50%, rgba(0, 21, 41, 0.85) 100%),
+                url('https://images.unsplash.com/photo-1544551763-46a013bb70d5?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80') center/cover no-repeat;
+            z-index: -2;
+        }
+
+        /* Floating particles */
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            background: rgba(100, 255, 218, 0.3);
+            border-radius: 50%;
+            animation: float-particle 20s infinite linear;
+        }
+
+        @keyframes float-particle {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(100px);
+                opacity: 0;
+            }
+        }
+
+        /* Glassmorphism effect */
+        .glass {
+            background: rgba(17, 34, 64, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 255, 218, 0.1);
+        }
+
+        /* Water animation */
+        @keyframes wave {
+            0% {
+                transform: translateX(0) translateZ(0) scaleY(1);
+            }
+            50% {
+                transform: translateX(-25%) translateZ(0) scaleY(0.55);
+            }
+            100% {
+                transform: translateX(-50%) translateZ(0) scaleY(1);
+            }
+        }
+
+        .wave {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 200%;
+            height: 100px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 320'%3E%3Cpath fill='%2364ffda' fill-opacity='0.1' d='M0,192L48,197.3C96,203,192,213,288,229.3C384,245,480,267,576,250.7C672,235,768,181,864,181.3C960,181,1056,235,1152,234.7C1248,235,1344,181,1392,154.7L1440,128L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z'%3E%3C/path%3E%3C/svg%3E");
+            background-size: 50% 100%;
+            animation: wave 15s linear infinite;
+        }
+
+        .wave:nth-child(2) {
+            bottom: 10px;
+            opacity: 0.5;
+            animation: wave 20s linear reverse infinite;
+        }
+
+        .wave:nth-child(3) {
+            bottom: 20px;
+            opacity: 0.3;
+            animation: wave 25s linear infinite;
+        }
+
+        /* Floating animation */
+        @keyframes float {
+            0%, 100% {
+                transform: translateY(0px);
+            }
+            50% {
+                transform: translateY(-10px);
+            }
+        }
+
+        .float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        /* Glow effect */
+        .glow {
+            box-shadow: 0 0 20px rgba(100, 255, 218, 0.3);
+        }
+
+        .glow-hover:hover {
+            box-shadow: 0 0 30px rgba(100, 255, 218, 0.5);
+        }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Fade in animation */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in-up {
+            animation: fadeInUp 0.8s ease-out forwards;
+        }
+
+        .delay-1 { animation-delay: 0.2s; opacity: 0; }
+        .delay-2 { animation-delay: 0.4s; opacity: 0; }
+        .delay-3 { animation-delay: 0.6s; opacity: 0; }
+
+        /* Button styles */
+        .btn-primary {
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            background: var(--cyan);
+            color: var(--background);
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary:hover {
+            background: #4fc3f7;
+            transform: scale(1.05);
+        }
+
+        .btn-secondary {
+            padding: 1rem 2rem;
+            border-radius: 9999px;
+            background: transparent;
+            color: var(--cyan);
+            font-weight: 600;
+            border: 1px solid var(--cyan);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--cyan);
+            color: var(--background);
+        }
+
+        /* Card styles */
+        .card {
+            padding: 2rem;
+            border-radius: 1rem;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: scale(1.02) translateY(-5px);
+        }
+
+        /* Gradient text */
+        .gradient-text {
+            background: linear-gradient(to right, var(--cyan), #4fc3f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Navigation */
+        nav {
+            position: relative;
+            z-index: 50;
+        }
+
+        nav .container {
+            max-width: 80rem;
+            margin: 0 auto;
+            padding: 1rem 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Section styles */
+        section {
+            padding: 4rem 1.5rem;
+        }
+
+        section + section {
+            margin-top: 0;
+        }
+
+        .container {
+            max-width: 80rem;
+            margin: 0 auto;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 1.5rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 2rem;
+        }
+
+        @media (min-width: 768px) {
+            .grid-3 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .grid-2 {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Icon colors */
+        .text-cyan { color: var(--cyan); }
+        .text-purple { color: #a855f7; }
+        .text-amber { color: #f59e0b; }
+        .text-teal { color: #14b8a6; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem !important;
+            }
+            h2 {
+                font-size: 2rem !important;
+            }
+        }
+
+        /* Better typography */
+        h1, h2, h3 {
+            letter-spacing: 0.04em;
+            line-height: 1.4;
+        }
+
+        h1 {
+            margin-bottom: 2rem !important;
+        }
+
+        p {
+            letter-spacing: 0.02em;
+            line-height: 2;
+            margin-bottom: 2rem !important;
+        }
+
+        .card h3 {
+            margin-bottom: 1.5rem;
+        }
+
+        .card p {
+            margin-bottom: 1.5rem;
+        }
+
+        /* Button container spacing */
+        .flex.gap-4 {
+            margin-bottom: 2rem !important;
+        }
+
+        /* Stats grid spacing */
+        .grid-3 {
+            margin-top: 1.5rem !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Underwater background -->
+    <div class="underwater-bg"></div>
+
+    <!-- Floating particles -->
+    <div class="particles" id="particles"></div>
+
+    <!-- Water waves animation -->
+    <div class="fixed bottom-0 left-0 w-full h-32 pointer-events-none overflow-hidden">
+        <div class="wave"></div>
+        <div class="wave"></div>
+        <div class="wave"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="glass">
+        <div class="container">
+            <div class="text-2xl font-bold text-[#64ffda]">Aqua Shield</div>
+            <div style="display:flex;gap:0.75rem;align-items:center;">
+                <button class="btn-secondary glow-hover" onclick="window.location.href='classifier.html'">AI Waste Classifier</button>
+                <button class="btn-secondary glow-hover" onclick="window.location.href='ocean.html'">Explore Ocean</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="min-h-screen flex flex-col items-center justify-center pt-12 pb-20 relative z-20">
+        <div class="container text-center">
+            <h1 class="text-6xl md:text-8xl font-bold mb-8 gradient-text fade-in-up tracking-wide">
+                Protect Ocean Life
+            </h1>
+
+            <p class="text-xl md:text-2xl text-[#8892b0] mb-8 max-w-3xl mx-auto fade-in-up delay-1 leading-relaxed tracking-wide">
+                Every year, millions of tons of waste enter our oceans. Aqua Shield uses AI and real-time monitoring
+                to detect, track, and prevent ocean pollution before it's too late.
+            </p>
+
+            <div class="flex gap-4 justify-center flex-wrap fade-in-up delay-2 mb-8">
+                <button class="btn-primary glow glow-hover" onclick="window.location.href='ocean.html'">
+                    Dive Into Ocean
+                    <i data-lucide="arrow-right" class="w-5 h-5"></i>
+                </button>
+                <button class="btn-secondary glow-hover" onclick="window.location.href='classifier.html'">
+                    AI Waste Classifier
+                </button>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid-3 gap-6 mt-6 fade-in-up delay-3">
+                <div class="glass card">
+                    <div class="text-4xl font-bold text-[#64ffda] mb-2">8M+</div>
+                    <div class="text-[#8892b0]">Tons of Plastic/Year</div>
+                </div>
+                <div class="glass card">
+                    <div class="text-4xl font-bold text-[#64ffda] mb-2">90%</div>
+                    <div class="text-[#8892b0]">Sea Life Affected</div>
+                </div>
+                <div class="glass card">
+                    <div class="text-4xl font-bold text-[#64ffda] mb-2">400+</div>
+                    <div class="text-[#8892b0]">Years to Decompose</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Waste Information Section -->
+    <section>
+        <div class="container">
+            <h2 class="text-4xl md:text-5xl font-bold text-center mb-8 tracking-wide">Types of Ocean Pollution</h2>
+            <p class="text-[#8892b0] text-center mb-12 max-w-2xl mx-auto leading-relaxed tracking-wide">
+                Understanding the different types of pollution is the first step toward protecting our oceans.
+            </p>
+
+            <div class="grid-2">
+                <!-- Plastic Waste -->
+                <div class="glass card glow-hover">
+                    <div class="text-cyan mb-6">
+                        <i data-lucide="droplets" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-[#64ffda] tracking-wide">Plastic Waste</h3>
+                    <p class="text-[#8892b0] mb-6 leading-relaxed tracking-wide">Over 8 million tons of plastic enter the ocean every year. Plastic takes 400+ years to decompose.</p>
+                    <div class="border-t border-[#64ffda]/20 pt-4">
+                        <div class="text-sm text-[#64ffda] font-semibold mb-1">Impact</div>
+                        <div class="text-[#8892b0]">Severe - Causes marine life death</div>
+                    </div>
+                    <div class="mt-4 text-sm text-[#64ffda]">8M+ tons/year</div>
+                </div>
+
+                <!-- Chemical Pollution -->
+                <div class="glass card glow-hover">
+                    <div class="text-purple mb-6">
+                        <i data-lucide="alert-triangle" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-[#64ffda] tracking-wide">Chemical Pollution</h3>
+                    <p class="text-[#8892b0] mb-6 leading-relaxed tracking-wide">Industrial chemicals and heavy metals contaminate ocean waters, causing bioaccumulation.</p>
+                    <div class="border-t border-[#64ffda]/20 pt-4">
+                        <div class="text-sm text-[#64ffda] font-semibold mb-1">Impact</div>
+                        <div class="text-[#8892b0]">Critical - Causes mutations, cancer</div>
+                    </div>
+                    <div class="mt-4 text-sm text-[#64ffda]">Thousands of chemicals unregulated</div>
+                </div>
+
+                <!-- Oil Spills -->
+                <div class="glass card glow-hover">
+                    <div class="text-amber mb-6">
+                        <i data-lucide="waves" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-[#64ffda] tracking-wide">Oil Spills</h3>
+                    <p class="text-[#8892b0] mb-6 leading-relaxed tracking-wide">Oil spills coat marine life, destroy habitats, and persist in ecosystems for decades.</p>
+                    <div class="border-t border-[#64ffda]/20 pt-4">
+                        <div class="text-sm text-[#64ffda] font-semibold mb-1">Impact</div>
+                        <div class="text-[#8892b0]">High - Physical coating, toxic</div>
+                    </div>
+                    <div class="mt-4 text-sm text-[#64ffda]">100M+ gallons in major spills</div>
+                </div>
+
+                <!-- Microplastics -->
+                <div class="glass card glow-hover">
+                    <div class="text-teal mb-6">
+                        <i data-lucide="fish" class="w-8 h-8"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-4 text-[#64ffda] tracking-wide">Microplastics</h3>
+                    <p class="text-[#8892b0] mb-6 leading-relaxed tracking-wide">Tiny plastic particles are everywhere in the ocean, eaten by plankton and accumulating up the food chain.</p>
+                    <div class="border-t border-[#64ffda]/20 pt-4">
+                        <div class="text-sm text-[#64ffda] font-semibold mb-1">Impact</div>
+                        <div class="text-[#8892b0]">Growing - Invisible threat</div>
+                    </div>
+                    <div class="mt-4 text-sm text-[#64ffda]">14M tons on ocean floor</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Call to Action -->
+    <section>
+        <div class="container">
+            <div class="text-center">
+                <div class="glass card glow" style="padding: 3rem;">
+                    <h2 class="text-4xl md:text-5xl font-bold mb-6 tracking-wide">
+                        Join the Mission to Save Our Oceans
+                    </h2>
+                    <p class="text-[#8892b0] mb-8 text-lg leading-relaxed tracking-wide">
+                        Aqua Shield combines cutting-edge technology with environmental stewardship to create
+                        a sustainable future for our oceans.
+                    </p>
+                    <button class="btn-primary glow glow-hover" onclick="window.location.href='ocean.html'">Get Started</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-8 px-6 border-t border-[#64ffda]/20">
+        <div class="container text-center text-[#8892b0]">
+            <p>&copy; 2024 Aqua Shield. Protecting our oceans, one sensor at a time.</p>
+        </div>
+    </footer>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Create floating particles
+        const particlesContainer = document.getElementById('particles');
+        for (let i = 0; i < 20; i++) {
+            const particle = document.createElement('div');
+            particle.className = 'particle';
+            particle.style.left = Math.random() * 100 + '%';
+            particle.style.width = Math.random() * 4 + 2 + 'px';
+            particle.style.height = particle.style.width;
+            particle.style.animationDelay = Math.random() * 20 + 's';
+            particle.style.animationDuration = Math.random() * 15 + 15 + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        // Intersection Observer for scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.animationPlayState = 'running';
+                }
+            });
+        }, observerOptions);
+
+        // Observe all cards
+        document.querySelectorAll('.card').forEach(card => {
+            card.style.animationPlayState = 'paused';
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>

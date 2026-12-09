@@ -1,0 +1,249 @@
+{
+  "by_hash": {
+    "453f7e710c0f8370c030b5bce88a785705423b27b803002658ef0e6ddb0e3d64": {
+      "record_id": "det_2d53daf76d",
+      "image_hash": "453f7e710c0f8370c030b5bce88a785705423b27b803002658ef0e6ddb0e3d64",
+      "filename": "New.webp",
+      "stored_filename": "453f7e710c0f8370c030.webp",
+      "image_url": "/api/classifier/images/453f7e710c0f8370c030.webp",
+      "timestamp": "2026-12-09T20:48:57.374967+00:00",
+      "objects_detected": 2,
+      "waste_categories_count": 1,
+      "category_counts": {
+        "Plastic bags": 2
+      },
+      "cleanup_priority": "High",
+      "top_confidence": 0.97,
+      "report": {
+        "image_width": 475,
+        "image_height": 207,
+        "objects_detected": 2,
+        "waste_categories_count": 1,
+        "category_counts": {
+          "Plastic bags": 2
+        },
+        "detections": [
+          {
+            "id": "obj_1",
+            "category": "Plastic bags",
+            "confidence": 0.96,
+            "bbox": {
+              "x": 0.9095,
+              "y": 0.0,
+              "w": 0.0905,
+              "h": 0.5266
+            },
+            "environmental_risk": "Resembles jellyfish in water; causes fatal ingestion blockages in sea turtles and marine mammals.",
+            "priority_action": "Immediate surface/midwater skimming to prevent wildlife ingestion.",
+            "hazard_weight": 4
+          },
+          {
+            "id": "obj_2",
+            "category": "Plastic bags",
+            "confidence": 0.97,
+            "bbox": {
+              "x": 0.4084,
+              "y": 0.6232,
+              "w": 0.2232,
+              "h": 0.3768
+            },
+            "environmental_risk": "Resembles jellyfish in water; causes fatal ingestion blockages in sea turtles and marine mammals.",
+            "priority_action": "Immediate surface/midwater skimming to prevent wildlife ingestion.",
+            "hazard_weight": 4
+          }
+        ],
+        "environmental_risks": [
+          "Resembles jellyfish in water; causes fatal ingestion blockages in sea turtles and marine mammals."
+        ],
+        "cleanup_priority": "High",
+        "priority_reason": "Multiple buoyant plastic items pose immediate wildlife ingestion/entanglement risk.",
+        "model_info": {
+          "name": "AquaShield Underwater Debris Classifier (MLP + OpenCV Saliency)",
+          "train_accuracy": 1.0,
+          "classes": [
+            "Plastic bags",
+            "Plastic bottles",
+            "Fishing nets",
+            "Metal cans",
+            "Food packaging",
+            "Glass bottles"
+          ]
+        }
+      }
+    },
+    "4e34cc84335b9b1087293489365fdba403e6ec1e27f43c8f4127c72181074165": {
+      "record_id": "det_d4f5131075",
+      "image_hash": "4e34cc84335b9b1087293489365fdba403e6ec1e27f43c8f4127c72181074165",
+      "filename": "Waste.jpg",
+      "stored_filename": "4e34cc84335b9b108729.jpg",
+      "image_url": "/api/classifier/images/4e34cc84335b9b108729.jpg",
+      "timestamp": "2026-12-09T21:02:58.796482+00:00",
+      "objects_detected": 6,
+      "waste_categories_count": 3,
+      "category_counts": {
+        "Food packaging": 4,
+        "Fishing nets": 1,
+        "Metal cans": 1
+      },
+      "cleanup_priority": "Critical",
+      "top_confidence": 0.97,
+      "report": {
+        "image_width": 749,
+        "image_height": 409,
+        "objects_detected": 6,
+        "waste_categories_count": 3,
+        "category_counts": {
+          "Food packaging": 4,
+          "Fishing nets": 1,
+          "Metal cans": 1
+        },
+        "detections": [
+          {
+            "id": "obj_1",
+            "category": "Food packaging",
+            "confidence": 0.97,
+            "bbox": {
+              "x": 0.0,
+              "y": 0.0,
+              "w": 0.9332,
+              "h": 0.2249
+            },
+            "environmental_risk": "Biofilms cause wrappers to sink into mesopelagic food webs and release microfibers.",
+            "priority_action": "Collect drifting multilayer wrappers in coastal convergence zones.",
+            "hazard_weight": 3
+          },
+          {
+            "id": "obj_2",
+            "category": "Fishing nets",
+            "confidence": 0.97,
+            "bbox": {
+              "x": 0.4406,
+              "y": 0.1491,
+              "w": 0.1923,
+              "h": 0.5966
+            },
+            "environmental_risk": "Active ghost-fishing hazard; entangles fish, rays, turtles, and damages coral reefs.",
+            "priority_action": "Urgent diver/ROV retrieval \u2014 highest acute entanglement risk.",
+            "hazard_weight": 5
+          },
+          {
+            "id": "obj_3",
+            "category": "Food packaging",
+            "confidence": 0.62,
+            "bbox": {
+              "x": 0.1308,
+              "y": 0.3741,
+              "w": 0.219,
+              "h": 0.1491
+            },
+            "environmental_risk": "Biofilms cause wrappers to sink into mesopelagic food webs and release microfibers.",
+            "priority_action": "Collect drifting multilayer wrappers in coastal convergence zones.",
+            "hazard_weight": 3
+          },
+          {
+            "id": "obj_4",
+            "category": "Food packaging",
+            "confidence": 0.92,
+            "bbox": {
+              "x": 0.2443,
+              "y": 0.6528,
+              "w": 0.1749,
+              "h": 0.1834
+            },
+            "environmental_risk": "Biofilms cause wrappers to sink into mesopelagic food webs and release microfibers.",
+            "priority_action": "Collect drifting multilayer wrappers in coastal convergence zones.",
+            "hazard_weight": 3
+          },
+          {
+            "id": "obj_5",
+            "category": "Food packaging",
+            "confidence": 0.7,
+            "bbox": {
+              "x": 0.6916,
+              "y": 0.5526,
+              "w": 0.1669,
+              "h": 0.1907
+            },
+            "environmental_risk": "Biofilms cause wrappers to sink into mesopelagic food webs and release microfibers.",
+            "priority_action": "Collect drifting multilayer wrappers in coastal convergence zones.",
+            "hazard_weight": 3
+          },
+          {
+            "id": "obj_6",
+            "category": "Metal cans",
+            "confidence": 0.97,
+            "bbox": {
+              "x": 0.7383,
+              "y": 0.1394,
+              "w": 0.1095,
+              "h": 0.1614
+            },
+            "environmental_risk": "Corrodes in seawater, releasing trace metals and degraded inner polymer liners.",
+            "priority_action": "Schedule benthic/coastal cleanup recovery.",
+            "hazard_weight": 2
+          }
+        ],
+        "environmental_risks": [
+          "Biofilms cause wrappers to sink into mesopelagic food webs and release microfibers.",
+          "Active ghost-fishing hazard; entangles fish, rays, turtles, and damages coral reefs.",
+          "Corrodes in seawater, releasing trace metals and degraded inner polymer liners."
+        ],
+        "cleanup_priority": "Critical",
+        "priority_reason": "High debris count or acute entanglement gear (fishing nets) detected.",
+        "model_info": {
+          "name": "AquaShield Underwater Debris Classifier (MLP + OpenCV Saliency)",
+          "train_accuracy": 1.0,
+          "classes": [
+            "Plastic bags",
+            "Plastic bottles",
+            "Fishing nets",
+            "Metal cans",
+            "Food packaging",
+            "Glass bottles"
+          ]
+        }
+      }
+    },
+    "bc822da60b106bf7b9cfd09337217b8d2400b85d9da1bd4dfd108a4a06836da7": {
+      "record_id": "det_87ef6c4739",
+      "image_hash": "bc822da60b106bf7b9cfd09337217b8d2400b85d9da1bd4dfd108a4a06836da7",
+      "filename": "images (14).jpeg",
+      "stored_filename": "bc822da60b106bf7b9cf.jpeg",
+      "image_url": "/api/classifier/images/bc822da60b106bf7b9cf.jpeg",
+      "timestamp": "2026-12-09T21:17:00.403724+00:00",
+      "objects_detected": 0,
+      "waste_categories_count": 0,
+      "category_counts": {},
+      "cleanup_priority": "Low",
+      "top_confidence": 0.0,
+      "report": {
+        "image_width": 640,
+        "image_height": 310,
+        "objects_detected": 0,
+        "waste_categories_count": 0,
+        "category_counts": {},
+        "detections": [],
+        "environmental_risks": [],
+        "cleanup_priority": "Low",
+        "priority_reason": "No distinct macro-debris regions exceeded detection threshold in this frame.",
+        "model_info": {
+          "name": "AquaShield Underwater Debris Classifier (MLP + OpenCV Saliency)",
+          "train_accuracy": 1.0,
+          "classes": [
+            "Plastic bags",
+            "Plastic bottles",
+            "Fishing nets",
+            "Metal cans",
+            "Food packaging",
+            "Glass bottles"
+          ]
+        }
+      }
+    }
+  },
+  "order": [
+    "bc822da60b106bf7b9cfd09337217b8d2400b85d9da1bd4dfd108a4a06836da7",
+    "4e34cc84335b9b1087293489365fdba403e6ec1e27f43c8f4127c72181074165",
+    "453f7e710c0f8370c030b5bce88a785705423b27b803002658ef0e6ddb0e3d64"
+  ]
+}
